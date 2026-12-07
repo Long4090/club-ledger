@@ -15,7 +15,7 @@
   <meta name="theme-color" content="#1E88E5" />
 
   <!-- 배포 · 링크 공유 시 미리보기(Open Graph) 메타태그 -->
-  <meta name="author" content="LB,Jeon" />
+  <meta name="author" content="Longbae, Jeon" />
   <meta name="description" content="모임별 회비 입출금, 회원 명단, 이벤트 정산서(이미지/PDF)를 간편하게 관리하는 모바일 장부 앱" />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="모임 회비관리 장부" />
@@ -854,6 +854,43 @@
           <button type="button" id="btn-rename-save" class="flex-1 py-2.5 bg-[#1E88E5] hover:bg-blue-600 text-white font-bold text-xs rounded-xl transition">저장</button>
         </div>
       </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- 모달 11: 어플 종료 확인 -->
+    <!-- =================================================================== -->
+    <div id="exit-app-modal-overlay" class="hidden absolute inset-0 bg-black/55 z-[65] flex items-center justify-center p-5 animate-fade-in">
+      <div class="w-full max-w-xs bg-white rounded-2xl shadow-2xl p-5 space-y-4 animate-slide-up text-center">
+        <div class="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto">
+          <i class="fa-solid fa-power-off text-xl"></i>
+        </div>
+        <div class="space-y-1.5">
+          <h3 class="text-base font-extrabold text-slate-800">어플이 종료됩니다</h3>
+          <p class="text-xs text-slate-500 leading-relaxed">
+            종료 버튼을 누르거나 화면을 한 번 더 쓸면<br />어플이 종료됩니다.
+          </p>
+        </div>
+        <div class="flex gap-2 pt-1">
+          <button type="button" id="btn-exit-app-cancel" class="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition">취소</button>
+          <button type="button" id="btn-exit-app-confirm" class="flex-1 py-2.5 bg-rose-600 hover:bg-rose-700 active:bg-rose-800 text-white font-bold text-xs rounded-xl shadow-sm transition">종료</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- 어플 종료 완료 화면 (브라우저 창 닫기 제한 시 대체 표시) -->
+    <!-- =================================================================== -->
+    <div id="app-closed-screen" class="hidden absolute inset-0 bg-slate-900 text-white z-[80] flex flex-col items-center justify-center p-8 text-center animate-fade-in">
+      <div class="w-14 h-14 rounded-2xl bg-white/10 text-slate-200 flex items-center justify-center mb-4">
+        <i class="fa-solid fa-power-off text-2xl"></i>
+      </div>
+      <h2 class="text-lg font-extrabold mb-1.5">어플이 종료되었습니다</h2>
+      <p class="text-xs text-slate-400 leading-relaxed mb-6">
+        안전하게 종료되었습니다.<br />브라우저 탭을 닫거나 아래 버튼으로 다시 열 수 있습니다.
+      </p>
+      <button type="button" id="btn-reopen-app" class="px-5 py-2.5 bg-[#1E88E5] hover:bg-blue-600 text-white font-bold text-xs rounded-xl shadow-md transition">
+        다시 열기
+      </button>
     </div>
 
     <!-- =================================================================== -->
@@ -2653,6 +2690,18 @@
         if (typeof cb === "function") cb();
       };
 
+      // 어플 종료 확인 모달 및 종료 완료 화면 버튼
+      document.getElementById("btn-exit-app-cancel").onclick = closeExitAppModal;
+      document.getElementById("btn-exit-app-confirm").onclick = exitApplication;
+      document.getElementById("btn-reopen-app").onclick = () => {
+        isExitingApp = false;
+        document.getElementById("app-closed-screen").classList.add("hidden");
+        ensureHistoryGuard();
+        if (!isReadOnlyMode && appState.groups.length > 0) {
+          openDrawer();
+        }
+      };
+
       // 모든 모달의 바깥 빈 회색 영역 클릭 시 닫힘 버튼과 동일하게 닫기
       const modalBackdropClosers = [
         ["tx-modal-overlay", closeTxModal],
@@ -2664,6 +2713,7 @@
         ["settings-modal-overlay", closeSettingsModal],
         ["share-modal-overlay", closeShareModal],
         ["confirm-modal-overlay", closeConfirmModal],
+        ["exit-app-modal-overlay", closeExitAppModal],
         ["rename-group-modal-overlay", () => {
           document.getElementById("rename-group-modal-overlay").classList.add("hidden");
         }]
@@ -2682,44 +2732,148 @@
     }
 
     // =========================================================================
-    // 15. 모바일 스와이프 뒤로가기 (왼쪽 → 오른쪽)
+    // 15. 모바일 스와이프 뒤로가기 (왼쪽 → 오른쪽) 및 어플 종료 처리
     // =========================================================================
+    let isExitingApp = false;
+
     function isElVisible(id) {
       const el = document.getElementById(id);
       return el && !el.classList.contains("hidden");
     }
 
-    function canSwipeBack() {
-      const modalIds = [
-        "confirm-modal-overlay",
-        "rename-group-modal-overlay",
-        "tx-modal-overlay",
-        "member-modal-overlay",
-        "event-modal-overlay",
-        "notes-modal-overlay",
-        "new-group-modal-overlay",
-        "smart-modal-overlay",
-        "settings-modal-overlay",
-        "share-modal-overlay",
-        "group-dropdown-overlay"
-      ];
-      if (modalIds.some(isElVisible)) return true;
-      if (!isElVisible("drawer-overlay") && !isReadOnlyMode && appState.groups.length > 0) {
+    function openExitAppModal() {
+      blurActiveInput();
+      document.getElementById("exit-app-modal-overlay").classList.remove("hidden");
+    }
+
+    function closeExitAppModal() {
+      document.getElementById("exit-app-modal-overlay").classList.add("hidden");
+      ensureHistoryGuard();
+    }
+
+    function exitApplication() {
+      isExitingApp = true;
+      document.getElementById("exit-app-modal-overlay").classList.add("hidden");
+      blurActiveInput();
+
+      // 1) PWA/웹뷰 창 닫기 시도
+      try {
+        window.close();
+      } catch (e) {}
+
+      // 2) 히스토리 가드를 벗어나 이전 페이지/홈으로 이탈 시도
+      try {
+        if (history.state && history.state.clubLedgerGuard) {
+          history.go(-2);
+        } else {
+          history.back();
+        }
+      } catch (e) {}
+
+      // 3) 브라우저 보안 정책으로 창이 닫히지 않는 경우 종료 완료 화면 표시
+      setTimeout(() => {
+        if (isExitingApp && !document.hidden) {
+          document.getElementById("app-closed-screen").classList.remove("hidden");
+        }
+      }, 300);
+    }
+
+    /**
+     * 현재 열려 있는 입력/관리 화면을 한 단계 닫거나 이전 화면으로 이동합니다.
+     * 닫거나 이동할 화면이 있으면 true, 이미 첫 화면이면 false를 반환합니다.
+     */
+    function goBackOneScreen() {
+      blurActiveInput();
+
+      if (isElVisible("confirm-modal-overlay")) {
+        closeConfirmModal();
+        return true;
+      }
+      if (isElVisible("rename-group-modal-overlay")) {
+        document.getElementById("rename-group-modal-overlay").classList.add("hidden");
+        return true;
+      }
+      if (isElVisible("tx-modal-overlay")) {
+        closeTxModal();
+        return true;
+      }
+      if (isElVisible("member-modal-overlay")) {
+        closeMemberModal();
+        return true;
+      }
+      if (isElVisible("event-modal-overlay")) {
+        closeEventModal();
+        return true;
+      }
+      if (isElVisible("notes-modal-overlay")) {
+        closeNotesModal();
+        return true;
+      }
+      if (isElVisible("new-group-modal-overlay")) {
+        if (!document.getElementById("new-group-step-2").classList.contains("hidden")) {
+          document.getElementById("new-group-step-2").classList.add("hidden");
+          document.getElementById("new-group-step-1").classList.remove("hidden");
+          document.getElementById("new-group-modal-title").textContent = "새 모임 만들기 (1/2)";
+        } else {
+          closeNewGroupModal();
+        }
+        return true;
+      }
+      if (isElVisible("smart-modal-overlay")) {
+        closeSmartModal();
+        return true;
+      }
+      if (isElVisible("settings-modal-overlay")) {
+        closeSettingsModal();
+        return true;
+      }
+      if (isElVisible("share-modal-overlay")) {
+        closeShareModal();
+        return true;
+      }
+      if (isElVisible("group-dropdown-overlay")) {
+        closeGroupDropdown();
+        return true;
+      }
+      if (isReadOnlyMode) {
+        exitReadOnlyMode();
+        return true;
+      }
+      // 입출금 장부 화면에서는 첫 화면(내 모임 목록)으로 이동
+      if (!isElVisible("drawer-overlay") && appState.groups.length > 0) {
+        openDrawer();
         return true;
       }
       return false;
     }
 
+    function handleBackAction() {
+      if (isElVisible("app-closed-screen")) return;
+
+      // 종료 확인 팝업이 이미 떠 있는 상태에서 다시 쓸면 어플 종료
+      if (isElVisible("exit-app-modal-overlay")) {
+        exitApplication();
+        return;
+      }
+
+      // 열려 있는 입력/관리 화면이 있으면 닫기, 장부 화면이면 첫 화면으로 이동
+      if (goBackOneScreen()) {
+        return;
+      }
+
+      // 이미 첫 화면(내 모임 목록 또는 빈 첫 화면)이면 종료 확인 팝업 표시
+      openExitAppModal();
+    }
+
+    function canSwipeBack() {
+      return !isElVisible("app-closed-screen");
+    }
+
     // =========================================================================
     // 15-1. 스마트폰 시스템 뒤로가기 제스처(엣지 스와이프 / 뒤로가기 버튼) 연동
     // =========================================================================
-    let backExitTimer = null;
-
     function ensureHistoryGuard() {
-      if (backExitTimer) {
-        clearTimeout(backExitTimer);
-        backExitTimer = null;
-      }
+      if (isExitingApp) return;
       try {
         if (!history.state || !history.state.clubLedgerGuard) {
           history.pushState({ clubLedgerGuard: true }, "", window.location.href);
@@ -2732,34 +2886,36 @@
     function initBackHistoryGuard() {
       try {
         history.replaceState({ clubLedgerRoot: true }, "", window.location.href);
+        ensureHistoryGuard();
       } catch (e) {}
 
       // 사용자가 화면을 터치·클릭해 조작할 때마다 시스템 뒤로가기 가드 유지
       const shell = document.getElementById("app-shell");
       if (shell) {
         shell.addEventListener("click", () => {
-          ensureHistoryGuard();
+          if (!isElVisible("exit-app-modal-overlay")) {
+            ensureHistoryGuard();
+          }
         }, { capture: true });
       }
 
-      // 스마트폰 왼쪽 끝 스와이프 / 뒤로가기 버튼 시 앱 종료 대신 이전 화면으로 이동
+      // 스마트폰 왼쪽 끝 스와이프 / 뒤로가기 버튼 시 앱 내 화면 이동 및 종료 팝업 연동
       window.addEventListener("popstate", () => {
+        if (isExitingApp) return;
+
+        // 종료 확인 팝업이 떠 있는 상태에서 시스템 뒤로가기 시 바로 종료
+        if (isElVisible("exit-app-modal-overlay")) {
+          exitApplication();
+          return;
+        }
+
         if (goBackOneScreen()) {
           ensureHistoryGuard();
           return;
         }
-        if (isReadOnlyMode) {
-          exitReadOnlyMode();
-          ensureHistoryGuard();
-          return;
-        }
-        // 이미 최상위 화면(내 모임 목록 또는 빈 화면)일 때 2초 내 재입력 시 앱 종료 허용
-        showToast("한 번 더 뒤로가기 하면 앱이 종료됩니다.");
-        if (backExitTimer) clearTimeout(backExitTimer);
-        backExitTimer = setTimeout(() => {
-          backExitTimer = null;
-          ensureHistoryGuard();
-        }, 2200);
+
+        // 첫 화면이면 종료 확인 팝업 표시 (다시 뒤로가기 시 종료되도록 가드 재등록 안 함)
+        openExitAppModal();
       });
     }
 
@@ -2786,8 +2942,9 @@
       shell.addEventListener("touchstart", (e) => {
         if (e.touches.length !== 1) return;
         const target = e.target;
-        // 입력란이나 텍스트 영역 조작 중에는 스와이프 무시
-        if (target && target.closest && target.closest("input, textarea, select")) {
+        // 현재 편집(포커스) 중인 입력란 내부 드래그 시에는 스와이프 무시
+        const inputEl = target && target.closest ? target.closest("input, textarea, select") : null;
+        if (inputEl && document.activeElement === inputEl) {
           isTracking = false;
           return;
         }
@@ -2797,7 +2954,17 @@
         isTracking = true;
         isHorizontal = false;
         allowBack = canSwipeBack();
-        allowDrawerClose = isElVisible("drawer-overlay") && !isElVisible("confirm-modal-overlay") && !isElVisible("rename-group-modal-overlay");
+        allowDrawerClose =
+          isElVisible("drawer-overlay") &&
+          !isElVisible("confirm-modal-overlay") &&
+          !isElVisible("rename-group-modal-overlay") &&
+          !isElVisible("exit-app-modal-overlay") &&
+          !isElVisible("member-modal-overlay") &&
+          !isElVisible("event-modal-overlay") &&
+          !isElVisible("notes-modal-overlay") &&
+          !isElVisible("new-group-modal-overlay") &&
+          !isElVisible("share-modal-overlay") &&
+          !isElVisible("settings-modal-overlay");
       }, { passive: true });
 
       shell.addEventListener("touchmove", (e) => {
@@ -2838,7 +3005,7 @@
           const dx = touch.clientX - startX;
           const dy = touch.clientY - startY;
           if (dx >= SWIPE_THRESHOLD && Math.abs(dx) > Math.abs(dy) * 1.35 && allowBack) {
-            goBackOneScreen();
+            handleBackAction();
           } else if (dx <= -SWIPE_THRESHOLD && Math.abs(dx) > Math.abs(dy) * 1.35 && allowDrawerClose) {
             closeDrawer();
           }
