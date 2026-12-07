@@ -2349,7 +2349,9 @@
       isReadOnlyMode = false;
       sharedGroupData = null;
       sharedScopeLabel = "";
-      history.replaceState(null, "", window.location.href.split("#")[0]);
+      try {
+        history.replaceState({ clubLedgerRoot: true }, "", window.location.href.split("#")[0]);
+      } catch (e) {}
       filterType = "all";
       filterEventId = "all";
       filterSearch = "";
@@ -2708,56 +2710,57 @@
       return false;
     }
 
-    function goBackOneScreen() {
-      blurActiveInput();
+    // =========================================================================
+    // 15-1. 스마트폰 시스템 뒤로가기 제스처(엣지 스와이프 / 뒤로가기 버튼) 연동
+    // =========================================================================
+    let backExitTimer = null;
 
-      // 1. 최상위 확인 / 이름변경 모달
-      if (isElVisible("confirm-modal-overlay")) {
-        closeConfirmModal();
-        return true;
+    function ensureHistoryGuard() {
+      if (backExitTimer) {
+        clearTimeout(backExitTimer);
+        backExitTimer = null;
       }
-      if (isElVisible("rename-group-modal-overlay")) {
-        document.getElementById("rename-group-modal-overlay").classList.add("hidden");
-        return true;
-      }
-
-      // 2. 새 모임 만들기 (2단계 → 1단계 → 닫기)
-      if (isElVisible("new-group-modal-overlay")) {
-        if (isElVisible("new-group-step-2")) {
-          document.getElementById("new-group-step-2").classList.add("hidden");
-          document.getElementById("new-group-step-1").classList.remove("hidden");
-          document.getElementById("new-group-modal-title").textContent = "새 모임 만들기 (1/2)";
-        } else {
-          closeNewGroupModal();
+      try {
+        if (!history.state || !history.state.clubLedgerGuard) {
+          history.pushState({ clubLedgerGuard: true }, "", window.location.href);
         }
-        return true;
+      } catch (e) {
+        // sandboxed iframe 등 history 제한 환경 무시
+      }
+    }
+
+    function initBackHistoryGuard() {
+      try {
+        history.replaceState({ clubLedgerRoot: true }, "", window.location.href);
+      } catch (e) {}
+
+      // 사용자가 화면을 터치·클릭해 조작할 때마다 시스템 뒤로가기 가드 유지
+      const shell = document.getElementById("app-shell");
+      if (shell) {
+        shell.addEventListener("click", () => {
+          ensureHistoryGuard();
+        }, { capture: true });
       }
 
-      // 3. 일반 모달들
-      const modalClosers = [
-        ["tx-modal-overlay", closeTxModal],
-        ["member-modal-overlay", closeMemberModal],
-        ["event-modal-overlay", closeEventModal],
-        ["notes-modal-overlay", closeNotesModal],
-        ["smart-modal-overlay", closeSmartModal],
-        ["settings-modal-overlay", closeSettingsModal],
-        ["share-modal-overlay", closeShareModal],
-        ["group-dropdown-overlay", closeGroupDropdown]
-      ];
-      for (const [id, closeFn] of modalClosers) {
-        if (isElVisible(id)) {
-          closeFn();
-          return true;
+      // 스마트폰 왼쪽 끝 스와이프 / 뒤로가기 버튼 시 앱 종료 대신 이전 화면으로 이동
+      window.addEventListener("popstate", () => {
+        if (goBackOneScreen()) {
+          ensureHistoryGuard();
+          return;
         }
-      }
-
-      // 4. 메인 입출금 화면 → 이전 화면(내 모임 목록)으로 이동
-      if (!isElVisible("drawer-overlay") && !isReadOnlyMode && appState.groups.length > 0) {
-        openDrawer();
-        return true;
-      }
-
-      return false;
+        if (isReadOnlyMode) {
+          exitReadOnlyMode();
+          ensureHistoryGuard();
+          return;
+        }
+        // 이미 최상위 화면(내 모임 목록 또는 빈 화면)일 때 2초 내 재입력 시 앱 종료 허용
+        showToast("한 번 더 뒤로가기 하면 앱이 종료됩니다.");
+        if (backExitTimer) clearTimeout(backExitTimer);
+        backExitTimer = setTimeout(() => {
+          backExitTimer = null;
+          ensureHistoryGuard();
+        }, 2200);
+      });
     }
 
     function setupSwipeNavigation() {
@@ -2855,6 +2858,7 @@
     function initApp() {
       loadState();
       bindEvents();
+      initBackHistoryGuard();
       setupSwipeNavigation();
 
       const openedAsShared = enterReadOnlyModeFromHash(window.location.hash);
