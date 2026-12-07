@@ -40,7 +40,9 @@
 
   <style>
     html, body {
-      overscroll-behavior-x: none;
+      overscroll-behavior: none;
+      height: 100%;
+      overflow: hidden;
     }
     body {
       font-family: 'Noto Sans KR', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -58,6 +60,11 @@
     }
     #app-shell {
       touch-action: pan-y;
+    }
+    #tx-list-container {
+      overscroll-behavior-y: contain;
+      -webkit-overflow-scrolling: touch;
+      min-height: 0;
     }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
@@ -280,7 +287,7 @@
 <body class="min-h-screen flex justify-center bg-slate-200/70">
 
   <!-- 앱 전체 컨테이너 (모바일 최적화 최대 너비) -->
-  <div id="app-shell" class="relative w-full max-w-md h-[100dvh] bg-slate-50 shadow-2xl flex flex-col overflow-hidden sm:my-4 sm:h-[calc(100dvh-2rem)] sm:rounded-3xl border border-slate-200/80">
+  <div id="app-shell" class="relative w-full max-w-md h-full bg-slate-50 shadow-2xl flex flex-col overflow-hidden sm:my-4 sm:h-[calc(100%-2rem)] sm:rounded-3xl border border-slate-200/80">
 
     <!-- =================================================================== -->
     <!-- 읽기 전용 공유 모드 배너 -->
@@ -349,7 +356,7 @@
     <!-- =================================================================== -->
     <!-- 메인 컨텐츠 영역 (모임 있을 때) -->
     <!-- =================================================================== -->
-    <main id="main-content" class="flex-1 flex flex-col overflow-hidden">
+    <main id="main-content" class="flex-1 min-h-0 flex flex-col overflow-hidden">
 
       <!-- 접이식 검색 바 (헤더 검색 아이콘 클릭 시 표시) -->
       <div id="header-search-bar" class="hidden px-3 pt-2 pb-0.5 shrink-0 animate-slide-down">
@@ -384,7 +391,7 @@
       </section>
 
       <!-- 거래 내역 리스트 (드래그/스크롤 가능 · 슬림 카드형) -->
-      <section id="tx-list-container" class="flex-1 overflow-y-auto px-3 pb-2 space-y-1.5 no-scrollbar">
+      <section id="tx-list-container" class="flex-1 min-h-0 overflow-y-auto px-3 pb-2 space-y-1.5 no-scrollbar">
         <!-- JS로 렌더링 -->
       </section>
 
@@ -3610,19 +3617,6 @@
       document.addEventListener("fullscreenchange", updateFullscreenIcon);
       document.addEventListener("webkitfullscreenchange", updateFullscreenIcon);
       updateFullscreenIcon();
-
-      // 일반 모바일 브라우저로 접속 시 첫 터치 때 자동으로 전체화면(주소창 숨김) 시도
-      if (!isStandaloneApp()) {
-        const tryAutoFullscreenOnce = () => {
-          const docEl = document.documentElement;
-          const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
-          if (!isFs && docEl.requestFullscreen) {
-            docEl.requestFullscreen().catch(() => {});
-          }
-          window.removeEventListener("touchend", tryAutoFullscreenOnce);
-        };
-        window.addEventListener("touchend", tryAutoFullscreenOnce, { once: true, passive: true });
-      }
     }
 
     window.addEventListener("DOMContentLoaded", initApp);
