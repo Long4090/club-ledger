@@ -1317,6 +1317,7 @@
       }).join("");
 
       // 모임 선택 시 서랍을 닫지 않고 아래 현재 모임 관리와 본 화면만 갱신
+      // 이미 선택된 모임을 한 번 더 누르면 서랍을 닫고 입출금 입력 화면으로 이동
       listEl.querySelectorAll("[data-select-group]").forEach(btn => {
         btn.addEventListener("click", () => {
           const gid = btn.getAttribute("data-select-group");
@@ -1329,6 +1330,8 @@
             document.getElementById("btn-clear-search").classList.add("hidden");
             saveState();
             renderAll();
+          } else {
+            closeDrawer();
           }
         });
       });
@@ -2506,8 +2509,8 @@
         filterSearch = "";
         saveState();
         closeNewGroupModal();
-        closeDrawer();
         renderAll();
+        openDrawer();
         showToast(`'${newGroup.name}' 모임이 생성되었습니다.`);
       };
 
