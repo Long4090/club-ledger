@@ -14,6 +14,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#1E88E5" />
   <meta name="color-scheme" content="light dark" />
+  <link id="pwa-manifest" rel="manifest" href="" />
 
   <!-- 배포 · 링크 공유 시 미리보기(Open Graph) 메타태그 -->
   <meta name="author" content="Longbae, Jeon" />
@@ -314,6 +315,9 @@
         </button>
         <button type="button" id="btn-open-share-header" class="w-9 h-9 rounded-xl hover:bg-blue-50 active:bg-blue-100 flex items-center justify-center text-[#1E88E5] transition" title="정산서 카톡 보내기 · 공유">
           <i class="fa-solid fa-share-nodes text-base"></i>
+        </button>
+        <button type="button" id="btn-toggle-fullscreen" class="w-9 h-9 rounded-xl hover:bg-slate-100 active:bg-slate-200 flex items-center justify-center text-slate-600 transition" title="주소창 숨기기 (전체화면)">
+          <i id="fullscreen-icon" class="fa-solid fa-expand text-base"></i>
         </button>
         <button type="button" id="btn-open-settings" class="w-9 h-9 rounded-xl hover:bg-slate-100 active:bg-slate-200 flex items-center justify-center text-slate-600 transition" title="설정 및 백업">
           <i class="fa-solid fa-gear text-base"></i>
@@ -2813,6 +2817,7 @@
       };
       document.getElementById("btn-open-share-header").onclick = openShareModal;
       document.getElementById("btn-open-share-drawer").onclick = openShareModal;
+      document.getElementById("btn-toggle-fullscreen").onclick = toggleFullscreenMode;
       document.getElementById("btn-open-settings").onclick = openSettingsModal;
       document.getElementById("btn-exit-readonly").onclick = exitReadOnlyMode;
       document.getElementById("btn-toggle-search").onclick = toggleSearchBar;
@@ -3524,6 +3529,100 @@
           savePreviousSnapshot("앱 닫기 직전");
         }
       });
+
+      setupStandaloneAndFullscreen();
+    }
+
+    // =========================================================================
+    // 16. 인터넷 주소창 숨기기 (PWA 독립실행 매니페스트 & 전체화면 전환)
+    // =========================================================================
+    function isStandaloneApp() {
+      return window.matchMedia("(display-mode: standalone)").matches ||
+        window.matchMedia("(display-mode: fullscreen)").matches ||
+        window.navigator.standalone === true;
+    }
+
+    function updateFullscreenIcon() {
+      const btn = document.getElementById("btn-toggle-fullscreen");
+      const icon = document.getElementById("fullscreen-icon");
+      if (!btn || !icon) return;
+
+      // 홈 화면 추가(standalone)로 실행 중이면 주소창이 이미 없으므로 버튼 숨김
+      if (isStandaloneApp()) {
+        btn.classList.add("hidden");
+        return;
+      }
+
+      const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+      icon.className = isFs
+        ? "fa-solid fa-compress text-base text-[#1E88E5]"
+        : "fa-solid fa-expand text-base";
+      btn.title = isFs ? "전체화면 해제" : "주소창 숨기기 (전체화면)";
+    }
+
+    async function toggleFullscreenMode() {
+      const docEl = document.documentElement;
+      const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+      try {
+        if (!isFs) {
+          if (docEl.requestFullscreen) {
+            await docEl.requestFullscreen();
+          } else if (docEl.webkitRequestFullscreen) {
+            await docEl.webkitRequestFullscreen();
+          }
+        } else {
+          if (document.exitFullscreen) {
+            await document.exitFullscreen();
+          } else if (document.webkitExitFullscreen) {
+            await document.webkitExitFullscreen();
+          }
+        }
+      } catch (err) {
+        showToast("브라우저 메뉴에서 '홈 화면에 추가'를 누르면 주소창 없이 실행됩니다.");
+      }
+      updateFullscreenIcon();
+    }
+
+    function setupStandaloneAndFullscreen() {
+      // 동적 PWA 매니페스트 주입 (홈 화면 추가 시 주소창 없는 standalone 모드 적용)
+      try {
+        const baseUrl = window.location.href.split("#")[0];
+        const iconUrl = new URL("icon.png", baseUrl).href;
+        const manifestObj = {
+          name: "모임 회비관리 장부",
+          short_name: "회비관리",
+          start_url: baseUrl,
+          scope: new URL("./", baseUrl).href,
+          display: "standalone",
+          orientation: "portrait",
+          background_color: "#f1f5f9",
+          theme_color: "#1E88E5",
+          icons: [
+            { src: iconUrl, sizes: "192x192", type: "image/png" },
+            { src: iconUrl, sizes: "512x512", type: "image/png" }
+          ]
+        };
+        const blob = new Blob([JSON.stringify(manifestObj)], { type: "application/manifest+json" });
+        const manifestEl = document.getElementById("pwa-manifest");
+        if (manifestEl) manifestEl.href = URL.createObjectURL(blob);
+      } catch (e) {}
+
+      document.addEventListener("fullscreenchange", updateFullscreenIcon);
+      document.addEventListener("webkitfullscreenchange", updateFullscreenIcon);
+      updateFullscreenIcon();
+
+      // 일반 모바일 브라우저로 접속 시 첫 터치 때 자동으로 전체화면(주소창 숨김) 시도
+      if (!isStandaloneApp()) {
+        const tryAutoFullscreenOnce = () => {
+          const docEl = document.documentElement;
+          const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+          if (!isFs && docEl.requestFullscreen) {
+            docEl.requestFullscreen().catch(() => {});
+          }
+          window.removeEventListener("touchend", tryAutoFullscreenOnce);
+        };
+        window.addEventListener("touchend", tryAutoFullscreenOnce, { once: true, passive: true });
+      }
     }
 
     window.addEventListener("DOMContentLoaded", initApp);
