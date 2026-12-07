@@ -13,6 +13,7 @@
   <meta name="apple-mobile-web-app-title" content="회비관리" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#1E88E5" />
+  <meta name="color-scheme" content="light dark" />
 
   <!-- 배포 · 링크 공유 시 미리보기(Open Graph) 메타태그 -->
   <meta name="author" content="Longbae, Jeon" />
@@ -80,6 +81,184 @@
     .animate-slide-down { animation: slideDown 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
     .animate-slide-right { animation: slideRight 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
     .animate-fade-in { animation: fadeIn 0.2s ease-out forwards; }
+
+    /* ===================================================================== */
+    /* 휴대폰 시스템 다크모드 자동 대응 (정산서 출력 영역 제외)                 */
+    /* ===================================================================== */
+    @media (prefers-color-scheme: dark) {
+      body {
+        background-color: #020617 !important;
+        color: #f1f5f9 !important;
+      }
+
+      /* 앱 메인 셸 및 기본 배경 */
+      #app-shell,
+      #app-shell .bg-slate-50,
+      #app-shell .bg-slate-50\/70,
+      #app-shell .bg-slate-100,
+      #app-shell .bg-slate-100\/90,
+      #app-shell .bg-slate-200\/70,
+      #app-shell .bg-slate-200\/80 {
+        background-color: #0f172a !important;
+      }
+
+      /* 카드 · 헤더 · 서랍 · 모달 · 입력란 표면 */
+      #app-shell .bg-white,
+      #app-shell .bg-white\/95,
+      #app-shell aside {
+        background-color: #1e293b !important;
+      }
+
+      /* 요약 금액 칸 및 내부 서브 카드 */
+      #app-shell section.shrink-0 .bg-slate-100\/90,
+      #app-shell .tx-item .bg-slate-100,
+      #app-shell #member-list .bg-slate-50,
+      #app-shell #event-list .bg-slate-50,
+      #app-shell #smart-pending-list .bg-slate-50,
+      #app-shell #share-modal-overlay .bg-slate-50,
+      #app-shell #settings-modal-overlay .bg-slate-50,
+      #app-shell #drawer-current-group-menu .bg-slate-50 {
+        background-color: #0f172a !important;
+      }
+
+      /* 테두리 색상 다크 톤 조정 */
+      #app-shell,
+      #app-shell .border-slate-100,
+      #app-shell .border-slate-200,
+      #app-shell .border-slate-200\/70,
+      #app-shell .border-slate-200\/80 {
+        border-color: #334155 !important;
+      }
+
+      /* 기본 텍스트 가독성 확보 */
+      #app-shell .text-slate-900,
+      #app-shell .text-slate-800 {
+        color: #f1f5f9 !important;
+      }
+      #app-shell .text-slate-700 {
+        color: #e2e8f0 !important;
+      }
+      #app-shell .text-slate-600 {
+        color: #cbd5e1 !important;
+      }
+      #app-shell .text-slate-500 {
+        color: #94a3b8 !important;
+      }
+      #app-shell .text-slate-400 {
+        color: #64748b !important;
+      }
+
+      /* 입력창 · 셀렉트 박스 · 플레이스홀더 */
+      #app-shell input,
+      #app-shell select,
+      #app-shell textarea {
+        background-color: #0f172a !important;
+        color: #f1f5f9 !important;
+        border-color: #334155 !important;
+        color-scheme: dark;
+      }
+      #app-shell input::placeholder,
+      #app-shell textarea::placeholder {
+        color: #64748b !important;
+      }
+
+      /* 선택된 모임 및 파스텔 강조 배경 */
+      #app-shell .bg-blue-50,
+      #app-shell .bg-blue-50\/60,
+      #app-shell .bg-blue-50\/70 {
+        background-color: rgba(30, 136, 229, 0.16) !important;
+      }
+      #app-shell .border-blue-100,
+      #app-shell .border-blue-200 {
+        border-color: rgba(56, 189, 248, 0.32) !important;
+      }
+      #app-shell .text-blue-900 {
+        color: #bae6fd !important;
+      }
+
+      #app-shell .bg-rose-50,
+      #app-shell .bg-rose-50\/70 {
+        background-color: rgba(244, 63, 94, 0.16) !important;
+      }
+      #app-shell .border-rose-200,
+      #app-shell .border-rose-200\/80 {
+        border-color: rgba(251, 113, 133, 0.35) !important;
+      }
+      #app-shell .text-rose-800 {
+        color: #fecdd3 !important;
+      }
+
+      #app-shell .bg-amber-50 {
+        background-color: rgba(245, 158, 11, 0.16) !important;
+      }
+      #app-shell .border-amber-100\/80 {
+        border-color: rgba(251, 191, 36, 0.3) !important;
+      }
+      #app-shell .text-amber-700 {
+        color: #fcd34d !important;
+      }
+
+      #app-shell .bg-emerald-100 {
+        background-color: rgba(16, 185, 129, 0.2) !important;
+      }
+      #app-shell .text-emerald-700 {
+        color: #6ee7b7 !important;
+      }
+
+      #app-shell .bg-violet-50,
+      #app-shell .bg-violet-100 {
+        background-color: rgba(139, 92, 246, 0.2) !important;
+      }
+      #app-shell .text-violet-600 {
+        color: #c4b5fd !important;
+      }
+
+      #app-shell .bg-indigo-50 {
+        background-color: rgba(99, 102, 241, 0.2) !important;
+      }
+      #app-shell .border-indigo-200 {
+        border-color: rgba(129, 140, 248, 0.35) !important;
+      }
+      #app-shell .text-indigo-700 {
+        color: #c7d2fe !important;
+      }
+
+      /* 하단 파스텔 입금/지출/스마트 버튼 & 입력창 탭 다크모드 최적화 */
+      #app-shell .bg-rose-100 {
+        background-color: rgba(244, 63, 94, 0.22) !important;
+        color: #fda4af !important;
+      }
+      #app-shell .bg-sky-100 {
+        background-color: rgba(14, 165, 233, 0.22) !important;
+        color: #7dd3fc !important;
+      }
+      #app-shell #btn-open-smart-modal {
+        background-color: #1e293b !important;
+        color: #e2e8f0 !important;
+        border-color: #334155 !important;
+      }
+
+      /* 입금(+) · 지출(-) 금액 강조 색상 밝기 보정 */
+      #app-shell .text-\[\#E53935\] {
+        color: #fb7185 !important;
+      }
+      #app-shell .text-\[\#1E88E5\] {
+        color: #38bdf8 !important;
+      }
+
+      /* 카톡 보내기 노란 버튼은 브랜드 고유의 어두운 글자색 유지 */
+      #app-shell #btn-share-image {
+        background-color: #FEE500 !important;
+        color: #1e293b !important;
+      }
+
+      /* 호버 배경 */
+      #app-shell .hover\:bg-slate-50:hover,
+      #app-shell .hover\:bg-slate-100:hover,
+      #app-shell .hover\:bg-slate-200:hover {
+        background-color: #334155 !important;
+      }
+    }
 
     /* 정산서 이미지/PDF 변환용 오프스크린 렌더링 영역 */
     #report-render-stage {
