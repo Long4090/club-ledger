@@ -605,7 +605,7 @@
           <!-- 금액 -->
           <div>
             <label class="block text-xs font-normal text-slate-600 mb-1.5">금액 (원)</label>
-            <input type="number" id="tx-amount" inputmode="numeric" required min="1" placeholder="예: 30000" class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-base font-normal text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1E88E5]/30" />
+            <input type="text" id="tx-amount" inputmode="numeric" autocomplete="off" required placeholder="예: 30,000" class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-base font-normal text-slate-800 tabular-nums focus:outline-none focus:ring-2 focus:ring-[#1E88E5]/30" />
           </div>
 
           <!-- 내역 설명 -->
@@ -1105,6 +1105,17 @@
       function formatCurrency(amount) {
         const num = Number(amount) || 0;
         return num.toLocaleString('ko-KR') + '원';
+      }
+
+      function formatAmountInput(value) {
+        const digits = String(value || '').replace(/[^0-9]/g, '');
+        if (!digits) return '';
+        return Number(digits).toLocaleString('ko-KR');
+      }
+
+      function parseAmountInput(value) {
+        const digits = String(value || '').replace(/[^0-9]/g, '');
+        return digits ? parseInt(digits, 10) : 0;
       }
 
       function getNowLocalInputStr() {
@@ -1701,7 +1712,7 @@
           titleEl.textContent = '입출금 내역 수정';
           editIdInput.value = editTx.id;
           setTxFormType(editTx.type, true);
-          amountInput.value = editTx.amount;
+          amountInput.value = formatAmountInput(editTx.amount);
           descInput.value = editTx.description || '';
           if (editTx.member && (group.members || []).includes(editTx.member)) {
             memberSelect.value = editTx.member;
@@ -2403,6 +2414,26 @@
           setTxFormType('expense', isEdit);
         });
 
+        // 금액 입력 시 천 단위 쉼표(,) 자동 포맷 (커서 위치 유지)
+        document.getElementById('tx-amount').addEventListener('input', (e) => {
+          const input = e.target;
+          const raw = input.value;
+          const digitsBeforeCursor = raw.slice(0, input.selectionStart || 0).replace(/[^0-9]/g, '').length;
+          const formatted = formatAmountInput(raw);
+          input.value = formatted;
+          if (document.activeElement === input) {
+            let pos = 0;
+            let seen = 0;
+            while (pos < formatted.length && seen < digitsBeforeCursor) {
+              if (/[0-9]/.test(formatted[pos])) seen++;
+              pos++;
+            }
+            try {
+              input.setSelectionRange(pos, pos);
+            } catch (err) {}
+          }
+        });
+
         document.getElementById('tx-form').addEventListener('submit', (e) => {
           e.preventDefault();
           const group = getActiveGroup();
@@ -2410,7 +2441,7 @@
 
           const editId = document.getElementById('tx-edit-id').value;
           const type = uiState.txFormType;
-          const amount = parseInt(document.getElementById('tx-amount').value, 10);
+          const amount = parseAmountInput(document.getElementById('tx-amount').value);
           if (!amount || amount <= 0) {
             showToast('올바른 금액을 입력해 주세요.', 'error');
             return;
