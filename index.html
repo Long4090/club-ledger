@@ -14,7 +14,6 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#1E88E5" />
   <meta name="color-scheme" content="light dark" />
-  <link id="pwa-manifest" rel="manifest" href="" />
 
   <!-- 배포 · 링크 공유 시 미리보기(Open Graph) 메타태그 -->
   <meta name="author" content="Longbae, Jeon" />
@@ -40,9 +39,7 @@
 
   <style>
     html, body {
-      overscroll-behavior: none;
-      height: 100%;
-      overflow: hidden;
+      overscroll-behavior-x: none;
     }
     body {
       font-family: 'Noto Sans KR', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -60,11 +57,6 @@
     }
     #app-shell {
       touch-action: pan-y;
-    }
-    #tx-list-container {
-      overscroll-behavior-y: contain;
-      -webkit-overflow-scrolling: touch;
-      min-height: 0;
     }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
@@ -287,7 +279,7 @@
 <body class="min-h-screen flex justify-center bg-slate-200/70">
 
   <!-- 앱 전체 컨테이너 (모바일 최적화 최대 너비) -->
-  <div id="app-shell" class="relative w-full max-w-md h-full bg-slate-50 shadow-2xl flex flex-col overflow-hidden sm:my-4 sm:h-[calc(100%-2rem)] sm:rounded-3xl border border-slate-200/80">
+  <div id="app-shell" class="relative w-full max-w-md h-[100dvh] bg-slate-50 shadow-2xl flex flex-col overflow-hidden sm:my-4 sm:h-[calc(100dvh-2rem)] sm:rounded-3xl border border-slate-200/80">
 
     <!-- =================================================================== -->
     <!-- 읽기 전용 공유 모드 배너 -->
@@ -323,9 +315,6 @@
         <button type="button" id="btn-open-share-header" class="w-9 h-9 rounded-xl hover:bg-blue-50 active:bg-blue-100 flex items-center justify-center text-[#1E88E5] transition" title="정산서 카톡 보내기 · 공유">
           <i class="fa-solid fa-share-nodes text-base"></i>
         </button>
-        <button type="button" id="btn-toggle-fullscreen" class="w-9 h-9 rounded-xl hover:bg-slate-100 active:bg-slate-200 flex items-center justify-center text-slate-600 transition" title="주소창 숨기기 (전체화면)">
-          <i id="fullscreen-icon" class="fa-solid fa-expand text-base"></i>
-        </button>
         <button type="button" id="btn-open-settings" class="w-9 h-9 rounded-xl hover:bg-slate-100 active:bg-slate-200 flex items-center justify-center text-slate-600 transition" title="설정 및 백업">
           <i class="fa-solid fa-gear text-base"></i>
         </button>
@@ -356,7 +345,7 @@
     <!-- =================================================================== -->
     <!-- 메인 컨텐츠 영역 (모임 있을 때) -->
     <!-- =================================================================== -->
-    <main id="main-content" class="flex-1 min-h-0 flex flex-col overflow-hidden">
+    <main id="main-content" class="flex-1 flex flex-col overflow-hidden">
 
       <!-- 접이식 검색 바 (헤더 검색 아이콘 클릭 시 표시) -->
       <div id="header-search-bar" class="hidden px-3 pt-2 pb-0.5 shrink-0 animate-slide-down">
@@ -391,7 +380,7 @@
       </section>
 
       <!-- 거래 내역 리스트 (드래그/스크롤 가능 · 슬림 카드형) -->
-      <section id="tx-list-container" class="flex-1 min-h-0 overflow-y-auto px-3 pb-2 space-y-1.5 no-scrollbar">
+      <section id="tx-list-container" class="flex-1 overflow-y-auto px-3 pb-2 space-y-1.5 no-scrollbar">
         <!-- JS로 렌더링 -->
       </section>
 
@@ -902,13 +891,6 @@
               <i class="fa-solid fa-database text-slate-600"></i>
               <span>전체 모임 일괄 백업 · 복원</span>
             </div>
-            <label class="flex items-center justify-between gap-2 p-2.5 bg-white border border-slate-200/80 rounded-xl cursor-pointer select-none">
-              <div class="min-w-0">
-                <div class="text-xs font-normal text-slate-800">어플 종료 시 자동 백업 파일 저장</div>
-                <div class="text-[10.5px] text-slate-500">종료 버튼을 누를 때 JSON 백업 파일을 자동 다운로드합니다</div>
-              </div>
-              <input type="checkbox" id="toggle-auto-backup-exit" checked class="w-4 h-4 accent-[#1E88E5] rounded shrink-0" />
-            </label>
             <div class="grid grid-cols-1 gap-2">
               <button type="button" id="btn-export-all" class="w-full py-2.5 px-3 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 font-normal text-xs rounded-xl transition flex items-center justify-center gap-2">
                 <i class="fa-solid fa-download"></i>
@@ -916,11 +898,7 @@
               </button>
               <button type="button" id="btn-import-all" class="w-full py-2.5 px-3 bg-slate-700 hover:bg-slate-800 text-white font-normal text-xs rounded-xl transition flex items-center justify-center gap-2">
                 <i class="fa-solid fa-upload"></i>
-                <span>백업 파일 열기 · 복원하기 (JSON)</span>
-              </button>
-              <button type="button" id="btn-restore-prev-snapshot" class="w-full py-2.5 px-3 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200/80 font-normal text-xs rounded-xl transition flex items-center justify-center gap-2">
-                <i class="fa-solid fa-clock-rotate-left"></i>
-                <span id="btn-restore-prev-snapshot-label">백업 · 복원 직전 상태로 되돌리기</span>
+                <span>전체 백업 파일에서 복원하기</span>
               </button>
               <input type="file" id="input-import-all" accept=".json,application/json" class="hidden" />
             </div>
@@ -1141,14 +1119,14 @@
     // 1. 상수 및 전역 상태
     // =========================================================================
     const STORAGE_KEY = "club_ledger_app_data_v1";
-    const PREV_SNAPSHOT_KEY = "club_ledger_prev_snapshot_v1";
-    const AUTO_BACKUP_SETTING_KEY = "club_ledger_auto_backup_exit_v1";
 
     let appState = {
       currentGroupId: null,
       groups: []
     };
-    let lastAutoBackupHash = "";
+
+    // 필터 상태
+    let filterType = "all"; // 'all' | 'income' | 'expense'
     let filterEventId = "all"; // 'all' | 'none' | eventId
     let filterSearch = "";
 
@@ -1333,69 +1311,6 @@
         console.error("저장 실패:", err);
         showToast("데이터 저장에 실패했습니다.");
       }
-    }
-
-    function savePreviousSnapshot(reason = "백업 직전") {
-      try {
-        const snapshot = {
-          savedAt: new Date().toISOString(),
-          reason,
-          data: JSON.parse(JSON.stringify(appState))
-        };
-        localStorage.setItem(PREV_SNAPSHOT_KEY, JSON.stringify(snapshot));
-      } catch (err) {
-        console.error("직전 스냅샷 저장 실패:", err);
-      }
-    }
-
-    function getPreviousSnapshot() {
-      try {
-        const raw = localStorage.getItem(PREV_SNAPSHOT_KEY);
-        if (!raw) return null;
-        const parsed = JSON.parse(raw);
-        if (!parsed || !parsed.data || !Array.isArray(parsed.data.groups)) return null;
-        return parsed;
-      } catch (err) {
-        return null;
-      }
-    }
-
-    function isAutoBackupOnExitEnabled() {
-      const val = localStorage.getItem(AUTO_BACKUP_SETTING_KEY);
-      return val === null ? true : val === "true";
-    }
-
-    function setAutoBackupOnExitEnabled(enabled) {
-      localStorage.setItem(AUTO_BACKUP_SETTING_KEY, enabled ? "true" : "false");
-    }
-
-    function triggerAutoBackup(reason = "자동백업") {
-      if (isReadOnlyMode || !appState.groups || appState.groups.length === 0) return false;
-      const serialized = JSON.stringify(appState);
-      // 직전 자동백업과 동일한 데이터면 중복 다운로드 방지
-      if (serialized === lastAutoBackupHash) return false;
-
-      // 1) 브라우저 내부에 직전 시점 스냅샷 자동 보관
-      savePreviousSnapshot(reason);
-
-      // 2) 자동 백업 파일 저장 옵션이 켜져 있으면 JSON 파일 다운로드
-      if (isAutoBackupOnExitEnabled()) {
-        const payload = {
-          format: "club_ledger_all_v1",
-          autoBackup: true,
-          reason,
-          exportedAt: new Date().toISOString(),
-          data: appState
-        };
-        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-        const now = new Date();
-        const pad = n => String(n).padStart(2, "0");
-        const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}`;
-        downloadBlob(blob, `회비장부_${reason}_${stamp}.json`);
-        lastAutoBackupHash = serialized;
-        return true;
-      }
-      return false;
     }
 
     function loadState() {
@@ -2340,22 +2255,6 @@
     // =========================================================================
     // 12. 설정 · 백업 / 복원 / 완전 삭제 리셋
     // =========================================================================
-    function updatePrevSnapshotButtonUI() {
-      const btn = document.getElementById("btn-restore-prev-snapshot");
-      const label = document.getElementById("btn-restore-prev-snapshot-label");
-      if (!btn || !label) return;
-      const snap = getPreviousSnapshot();
-      if (!snap) {
-        btn.disabled = true;
-        btn.classList.add("opacity-50");
-        label.textContent = "저장된 직전 백업 내역 없음";
-      } else {
-        btn.disabled = false;
-        btn.classList.remove("opacity-50");
-        label.textContent = `직전 상태로 되돌리기 (${formatDateShort(snap.savedAt)} · ${snap.data.groups.length}개 모임)`;
-      }
-    }
-
     function openSettingsModal() {
       if (isReadOnlyMode) return;
       closeGroupDropdown();
@@ -2363,9 +2262,6 @@
       const singleBtn = document.getElementById("btn-export-single-group");
       singleBtn.disabled = !hasGroup;
       singleBtn.classList.toggle("opacity-50", !hasGroup);
-      const toggleEl = document.getElementById("toggle-auto-backup-exit");
-      if (toggleEl) toggleEl.checked = isAutoBackupOnExitEnabled();
-      updatePrevSnapshotButtonUI();
       document.getElementById("settings-modal-overlay").classList.remove("hidden");
     }
 
@@ -2374,7 +2270,6 @@
     }
 
     function exportAllData() {
-      savePreviousSnapshot("수동 백업 직전");
       const payload = {
         format: "club_ledger_all_v1",
         exportedAt: new Date().toISOString(),
@@ -2383,7 +2278,6 @@
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
       const dateTag = new Date().toISOString().slice(0, 10).replace(/-/g, "");
       downloadBlob(blob, `회비장부_전체백업_${dateTag}.json`);
-      updatePrevSnapshotButtonUI();
       showToast("전체 백업 파일이 저장되었습니다.");
     }
 
@@ -2393,7 +2287,6 @@
         showToast("내보낼 모임이 없습니다.");
         return;
       }
-      savePreviousSnapshot("개별 내보내기 직전");
       const payload = {
         format: "club_ledger_single_group_v1",
         exportedAt: new Date().toISOString(),
@@ -2402,7 +2295,6 @@
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
       const dateTag = new Date().toISOString().slice(0, 10).replace(/-/g, "");
       downloadBlob(blob, `${sanitizeFilename(group.name)}_백업_${dateTag}.json`);
-      updatePrevSnapshotButtonUI();
       showToast(`'${group.name}' 백업 파일이 저장되었습니다.`);
     }
 
@@ -2422,9 +2314,8 @@
           }
           openConfirmModal(
             "전체 백업 복원",
-            `총 ${data.groups.length}개 모임 데이터를 복원하시겠습니까?\n(현재 상태는 '직전 상태'로 자동 보관되어 언제든 되돌릴 수 있습니다.)`,
+            `총 ${data.groups.length}개 모임 데이터를 복원하시겠습니까?\n현재 저장된 내용은 백업 파일 내용으로 교체됩니다.`,
             () => {
-              savePreviousSnapshot("백업 복원 직전");
               const groups = data.groups.map(normalizeGroup);
               const currentGroupId = groups.some(g => g.id === data.currentGroupId)
                 ? data.currentGroupId
@@ -2460,7 +2351,6 @@
             showToast("올바른 개별 모임 백업 파일이 아닙니다.");
             return;
           }
-          savePreviousSnapshot("모임 파일 가져오기 직전");
           const imported = normalizeGroup(rawGroup);
           // 기존 모임과 ID 충돌 방지
           if (appState.groups.some(g => g.id === imported.id)) {
@@ -2478,38 +2368,6 @@
         }
       };
       reader.readAsText(file);
-    }
-
-    function restoreFromPreviousSnapshot() {
-      const snap = getPreviousSnapshot();
-      if (!snap) {
-        showToast("되돌릴 직전 백업 내역이 없습니다.");
-        return;
-      }
-      openConfirmModal(
-        "직전 상태로 되돌리기",
-        `${formatDateDisplay(snap.savedAt)} (${snap.reason}) 시점의 데이터(${snap.data.groups.length}개 모임)로 복구하시겠습니까?`,
-        () => {
-          const currentBackup = JSON.parse(JSON.stringify(appState));
-          const groups = snap.data.groups.map(normalizeGroup);
-          const currentGroupId = groups.some(g => g.id === snap.data.currentGroupId)
-            ? snap.data.currentGroupId
-            : (groups[0] ? groups[0].id : null);
-          appState = { currentGroupId, groups };
-          // 현재 상태도 직전 스냅샷으로 교차 보관해 재전환 가능하게 유지
-          localStorage.setItem(PREV_SNAPSHOT_KEY, JSON.stringify({
-            savedAt: new Date().toISOString(),
-            reason: "되돌리기 직전",
-            data: currentBackup
-          }));
-          saveState();
-          closeSettingsModal();
-          renderAll();
-          showToast("백업 직전 상태로 복구되었습니다.");
-        },
-        "되돌리기",
-        false
-      );
     }
 
     // =========================================================================
@@ -2824,7 +2682,6 @@
       };
       document.getElementById("btn-open-share-header").onclick = openShareModal;
       document.getElementById("btn-open-share-drawer").onclick = openShareModal;
-      document.getElementById("btn-toggle-fullscreen").onclick = toggleFullscreenMode;
       document.getElementById("btn-open-settings").onclick = openSettingsModal;
       document.getElementById("btn-exit-readonly").onclick = exitReadOnlyMode;
       document.getElementById("btn-toggle-search").onclick = toggleSearchBar;
@@ -3049,10 +2906,6 @@
 
       // 설정 · 백업 · 완전 삭제 리셋 모달
       document.getElementById("btn-close-settings-modal").onclick = closeSettingsModal;
-      document.getElementById("toggle-auto-backup-exit").addEventListener("change", (e) => {
-        setAutoBackupOnExitEnabled(e.target.checked);
-        showToast(e.target.checked ? "어플 종료 시 자동 백업이 켜졌습니다." : "어플 종료 시 자동 백업이 꺼졌습니다.");
-      });
       document.getElementById("btn-export-single-group").onclick = exportSingleGroup;
       document.getElementById("btn-import-single-group").onclick = () => {
         document.getElementById("input-import-single-group").click();
@@ -3063,13 +2916,11 @@
         document.getElementById("input-import-all").click();
       };
       document.getElementById("input-import-all").addEventListener("change", handleImportAllFile);
-      document.getElementById("btn-restore-prev-snapshot").onclick = restoreFromPreviousSnapshot;
       document.getElementById("btn-reset-all-empty").onclick = () => {
         openConfirmModal(
           "전체 모임 완전 삭제",
           "등록된 모든 모임과 입출금 내역, 회원 명단, 메모가 영구 삭제됩니다.\n정말 초기화하시겠습니까?",
           () => {
-            savePreviousSnapshot("전체 초기화 직전");
             appState = { currentGroupId: null, groups: [] };
             filterType = "all";
             filterEventId = "all";
@@ -3177,12 +3028,6 @@
       isExitingApp = true;
       document.getElementById("exit-app-modal-overlay").classList.add("hidden");
       blurActiveInput();
-
-      // 종료 시 자동 백업 파일 저장 및 직전 스냅샷 보관
-      const backedUp = triggerAutoBackup("종료자동백업");
-      if (backedUp) {
-        showToast("자동 백업 파일이 저장되었습니다.");
-      }
 
       // 1) PWA/웹뷰 창 닫기 시도
       try {
@@ -3529,94 +3374,6 @@
       if (!openedAsShared && appState.groups.length > 0) {
         openDrawer();
       }
-
-      // 브라우저 탭 닫기·백그라운드 전환 시 직전 스냅샷 자동 보관
-      window.addEventListener("pagehide", () => {
-        if (!isReadOnlyMode && appState.groups && appState.groups.length > 0) {
-          savePreviousSnapshot("앱 닫기 직전");
-        }
-      });
-
-      setupStandaloneAndFullscreen();
-    }
-
-    // =========================================================================
-    // 16. 인터넷 주소창 숨기기 (PWA 독립실행 매니페스트 & 전체화면 전환)
-    // =========================================================================
-    function isStandaloneApp() {
-      return window.matchMedia("(display-mode: standalone)").matches ||
-        window.matchMedia("(display-mode: fullscreen)").matches ||
-        window.navigator.standalone === true;
-    }
-
-    function updateFullscreenIcon() {
-      const btn = document.getElementById("btn-toggle-fullscreen");
-      const icon = document.getElementById("fullscreen-icon");
-      if (!btn || !icon) return;
-
-      // 홈 화면 추가(standalone)로 실행 중이면 주소창이 이미 없으므로 버튼 숨김
-      if (isStandaloneApp()) {
-        btn.classList.add("hidden");
-        return;
-      }
-
-      const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
-      icon.className = isFs
-        ? "fa-solid fa-compress text-base text-[#1E88E5]"
-        : "fa-solid fa-expand text-base";
-      btn.title = isFs ? "전체화면 해제" : "주소창 숨기기 (전체화면)";
-    }
-
-    async function toggleFullscreenMode() {
-      const docEl = document.documentElement;
-      const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
-      try {
-        if (!isFs) {
-          if (docEl.requestFullscreen) {
-            await docEl.requestFullscreen();
-          } else if (docEl.webkitRequestFullscreen) {
-            await docEl.webkitRequestFullscreen();
-          }
-        } else {
-          if (document.exitFullscreen) {
-            await document.exitFullscreen();
-          } else if (document.webkitExitFullscreen) {
-            await document.webkitExitFullscreen();
-          }
-        }
-      } catch (err) {
-        showToast("브라우저 메뉴에서 '홈 화면에 추가'를 누르면 주소창 없이 실행됩니다.");
-      }
-      updateFullscreenIcon();
-    }
-
-    function setupStandaloneAndFullscreen() {
-      // 동적 PWA 매니페스트 주입 (홈 화면 추가 시 주소창 없는 standalone 모드 적용)
-      try {
-        const baseUrl = window.location.href.split("#")[0];
-        const iconUrl = new URL("icon.png", baseUrl).href;
-        const manifestObj = {
-          name: "모임 회비관리 장부",
-          short_name: "회비관리",
-          start_url: baseUrl,
-          scope: new URL("./", baseUrl).href,
-          display: "standalone",
-          orientation: "portrait",
-          background_color: "#f1f5f9",
-          theme_color: "#1E88E5",
-          icons: [
-            { src: iconUrl, sizes: "192x192", type: "image/png" },
-            { src: iconUrl, sizes: "512x512", type: "image/png" }
-          ]
-        };
-        const blob = new Blob([JSON.stringify(manifestObj)], { type: "application/manifest+json" });
-        const manifestEl = document.getElementById("pwa-manifest");
-        if (manifestEl) manifestEl.href = URL.createObjectURL(blob);
-      } catch (e) {}
-
-      document.addEventListener("fullscreenchange", updateFullscreenIcon);
-      document.addEventListener("webkitfullscreenchange", updateFullscreenIcon);
-      updateFullscreenIcon();
     }
 
     window.addEventListener("DOMContentLoaded", initApp);
