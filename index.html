@@ -965,11 +965,11 @@
     function copyTextToClipboard(text, successMsg = "복사되었습니다.") {
       const ta = document.createElement("textarea");
       ta.value = text;
+      ta.setAttribute("readonly", "");
       ta.style.position = "fixed";
       ta.style.left = "-9999px";
       ta.style.top = "0";
       document.body.appendChild(ta);
-      ta.focus();
       ta.select();
       try {
         document.execCommand("copy");
@@ -981,11 +981,18 @@
       document.body.removeChild(ta);
     }
 
-    function openConfirmModal(title, message, onConfirm, okLabel = "확인", isDanger = true) {
-      document.getElementById("confirm-modal-title").textContent = title;
-      document.getElementById("confirm-modal-message").textContent = message;
+    function blurActiveInput() {
+      if (document.activeElement && typeof document.activeElement.blur === "function") {
+        document.activeElement.blur();
+      }
+    }
+
+    function openConfirmModal(title, message, onConfirm, okText = "확인", isDanger = true) {
+      blurActiveInput();
+      document.getElementById("confirm-modal-title").textContent = title || "확인";
+      document.getElementById("confirm-modal-message").textContent = message || "";
       const okBtn = document.getElementById("btn-confirm-ok");
-      okBtn.textContent = okLabel;
+      okBtn.textContent = okText;
       okBtn.className = isDanger
         ? "flex-1 py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-xl transition"
         : "flex-1 py-2.5 bg-[#1E88E5] hover:bg-blue-600 text-white font-bold text-xs rounded-xl transition";
@@ -1010,44 +1017,55 @@
     }
 
     // =========================================================================
-    // 3. 데이터 저장 / 로드 및 계산
+    // 3. 데이터 정규화 · 저장 / 불러오기
     // =========================================================================
-    function normalizeGroup(g) {
-      const safe = g && typeof g === "object" ? g : {};
+    function normalizeGroup(raw) {
+      const g = raw || {};
+      const members = Array.isArray(g.members)
+        ? g.members
+            .map(m =>
+              typeof m === "string"
+                ? { id: generateId("mem"), name: m.trim() }
+                : { id: m.id || generateId("mem"), name: String(m.name || "").trim() }
+            )
+            .filter(m => m.name)
+        : [];
+      const events = Array.isArray(g.events)
+        ? g.events
+            .map(e => ({ id: e.id || generateId("evt"), name: String(e.name || "").trim() }))
+            .filter(e => e.name)
+        : [];
+      const transactions = Array.isArray(g.transactions)
+        ? g.transactions.map(t => ({
+            id: t.id || generateId("tx"),
+            type: t.type === "expense" ? "expense" : "income",
+            amount: Math.abs(Number(t.amount) || 0),
+            description: String(t.description || ""),
+            memberName: String(t.memberName || ""),
+            eventId: String(t.eventId || ""),
+            date: t.date || getNowLocalISO(),
+            memo: String(t.memo || "")
+          }))
+        : [];
+
       return {
-        id: safe.id || generateId("grp"),
-        name: String(safe.name || "이름 없는 모임"),
-        members: Array.isArray(safe.members)
-          ? safe.members.map(m => typeof m === "string" ? { id: generateId("mem"), name: m } : { id: m.id || generateId("mem"), name: String(m.name || "") }).filter(m => m.name.trim())
-          : [],
-        events: Array.isArray(safe.events)
-          ? safe.events.map(e => ({ id: e.id || generateId("evt"), name: String(e.name || "이벤트") }))
-          : [],
-        transactions: Array.isArray(safe.transactions)
-          ? safe.transactions.map(t => ({
-              id: t.id || generateId("tx"),
-              type: t.type === "expense" ? "expense" : "income",
-              amount: Number(t.amount) || 0,
-              description: String(t.description || ""),
-              memberName: String(t.memberName || ""),
-              eventId: t.eventId ? String(t.eventId) : "",
-              date: t.date || getNowLocalISO(),
-              memo: String(t.memo || "")
-            }))
-          : [],
-        rules: String(safe.rules || ""),
-        memo: String(safe.memo || ""),
-        notesUpdatedAt: safe.notesUpdatedAt || ""
+        id: g.id || generateId("grp"),
+        name: String(g.name || "이름 없는 모임").trim() || "이름 없는 모임",
+        members,
+        events,
+        transactions,
+        rules: String(g.rules || ""),
+        memo: String(g.memo || ""),
+        notesUpdatedAt: g.notesUpdatedAt || ""
       };
     }
 
     function saveState() {
-      if (isReadOnlyMode) return;
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
       } catch (err) {
         console.error("저장 실패:", err);
-        showToast("데이터 저장 중 오류가 발생했습니다.");
+        showToast("데이터 저장에 실패했습니다.");
       }
     }
 
@@ -1342,10 +1360,10 @@
           const gid = btn.getAttribute("data-rename-group");
           const g = appState.groups.find(item => item.id === gid);
           if (!g) return;
+          blurActiveInput();
           document.getElementById("rename-group-id").value = g.id;
           document.getElementById("rename-group-input").value = g.name;
           document.getElementById("rename-group-modal-overlay").classList.remove("hidden");
-          setTimeout(() => document.getElementById("rename-group-input").focus(), 60);
         });
       });
 
@@ -1433,6 +1451,7 @@
     // =========================================================================
     function openDrawer() {
       if (isReadOnlyMode) return;
+      blurActiveInput();
       closeGroupDropdown();
       renderDrawer();
       document.getElementById("drawer-overlay").classList.remove("hidden");
@@ -1531,8 +1550,8 @@
         deleteBtn.classList.add("hidden");
       }
 
+      blurActiveInput();
       document.getElementById("tx-modal-overlay").classList.remove("hidden");
-      setTimeout(() => document.getElementById("tx-amount").focus(), 60);
     }
 
     function closeTxModal() {
@@ -1626,9 +1645,9 @@
     // =========================================================================
     function openMemberModal() {
       if (!getActiveGroup() || isReadOnlyMode) return;
+      blurActiveInput();
       renderMemberList();
       document.getElementById("member-modal-overlay").classList.remove("hidden");
-      setTimeout(() => document.getElementById("member-name-input").focus(), 60);
     }
 
     function closeMemberModal() {
@@ -1675,9 +1694,9 @@
     // =========================================================================
     function openEventModal() {
       if (!getActiveGroup() || isReadOnlyMode) return;
+      blurActiveInput();
       renderEventList();
       document.getElementById("event-modal-overlay").classList.remove("hidden");
-      setTimeout(() => document.getElementById("event-name-input").focus(), 60);
     }
 
     function closeEventModal() {
@@ -1764,8 +1783,8 @@
       document.getElementById("new-group-step-2").classList.add("hidden");
       document.getElementById("new-group-modal-title").textContent = "새 모임 만들기 (1/2)";
       renderNewGroupMemberChips();
+      blurActiveInput();
       document.getElementById("new-group-modal-overlay").classList.remove("hidden");
-      setTimeout(() => document.getElementById("new-group-name-input").focus(), 60);
     }
 
     function closeNewGroupModal() {
@@ -2471,11 +2490,11 @@
           showToast("모임 이름을 입력해 주세요.");
           return;
         }
+        blurActiveInput();
         tempNewGroupName = name;
         document.getElementById("new-group-step-1").classList.add("hidden");
         document.getElementById("new-group-step-2").classList.remove("hidden");
         document.getElementById("new-group-modal-title").textContent = "새 모임 만들기 (2/2)";
-        setTimeout(() => document.getElementById("new-group-member-input").focus(), 60);
       };
       document.getElementById("btn-new-group-back").onclick = () => {
         document.getElementById("new-group-step-2").classList.add("hidden");
