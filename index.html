@@ -287,6 +287,30 @@
             </div>
           </div>
         </div>
+
+        <!-- 전체 모임 잔액 합계 (종합통장 대조용 하단 고정 바) -->
+        <div class="p-4 bg-slate-50 border-t border-slate-200 shrink-0">
+          <div class="p-3.5 bg-white border border-slate-200 rounded-2xl shadow-sm space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-slate-600 flex items-center gap-1.5">
+                <i class="fa-solid fa-wallet text-[#1E88E5]"></i>
+                <span>전체 모임 잔액 합계</span>
+              </span>
+              <span id="drawer-total-group-count" class="text-[11px] font-semibold text-slate-400">0개 모임</span>
+            </div>
+            <div id="drawer-grand-balance" class="text-xl font-extrabold text-slate-900 text-right tracking-tight">0원</div>
+            <div class="pt-2 border-t border-slate-100 grid grid-cols-2 gap-2 text-[11px]">
+              <div class="flex items-center justify-between">
+                <span class="text-slate-400">총입금</span>
+                <span id="drawer-grand-income" class="font-bold text-[#E53935]">0원</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="text-slate-400">총지출</span>
+                <span id="drawer-grand-expense" class="font-bold text-[#1E88E5]">0원</span>
+              </div>
+            </div>
+          </div>
+        </div>
       </aside>
     </div>
 
@@ -1425,10 +1449,24 @@
       listEl.innerHTML = "";
       const current = getCurrentGroup();
 
+      let grandIncome = 0;
+      let grandExpense = 0;
+
       if (!appData.groups.length) {
         listEl.innerHTML = `<li class="text-xs text-slate-400 text-center py-4 bg-slate-50 rounded-xl">등록된 모임이 없습니다.</li>`;
       } else {
         appData.groups.forEach(g => {
+          let gIncome = 0;
+          let gExpense = 0;
+          (g.transactions || []).forEach(tx => {
+            const amt = Number(tx.amount || 0);
+            if (tx.type === "income") gIncome += amt;
+            else gExpense += amt;
+          });
+          const gBalance = gIncome - gExpense;
+          grandIncome += gIncome;
+          grandExpense += gExpense;
+
           const isActive = current && g.id === current.id;
           const li = document.createElement("li");
           li.className = `flex items-center justify-between px-3 py-2.5 rounded-xl transition cursor-pointer ${isActive ? "bg-blue-50 text-[#1E88E5] font-bold border border-blue-200" : "hover:bg-slate-50 text-slate-700"}`;
@@ -1438,7 +1476,10 @@
           leftBtn.className = "flex-1 text-left flex items-center gap-2 min-w-0";
           leftBtn.innerHTML = `
             <i class="fa-solid ${isActive ? "fa-circle-check text-[#1E88E5]" : "fa-folder text-slate-300"} text-sm shrink-0"></i>
-            <span class="text-sm truncate">${escapeHtml(g.name)}</span>
+            <div class="min-w-0 flex-1">
+              <div class="text-sm truncate">${escapeHtml(g.name)}</div>
+              <div class="text-[11px] font-semibold ${isActive ? "text-blue-600/80" : "text-slate-400"} truncate">잔액 ${formatWon(gBalance)}</div>
+            </div>
           `;
           leftBtn.onclick = () => {
             appData.currentGroupId = g.id;
@@ -1482,6 +1523,21 @@
       } else {
         noteStatusEl.textContent = "모임을 먼저 선택하세요";
       }
+
+      // 전체 모임 종합 잔액 합계 업데이트
+      const grandBalance = grandIncome - grandExpense;
+      const totalCountEl = document.getElementById("drawer-total-group-count");
+      const grandBalanceEl = document.getElementById("drawer-grand-balance");
+      const grandIncomeEl = document.getElementById("drawer-grand-income");
+      const grandExpenseEl = document.getElementById("drawer-grand-expense");
+
+      if (totalCountEl) totalCountEl.textContent = `${appData.groups.length}개 모임`;
+      if (grandBalanceEl) {
+        grandBalanceEl.textContent = formatWon(grandBalance);
+        grandBalanceEl.className = `text-xl font-extrabold text-right tracking-tight ${grandBalance < 0 ? "text-rose-600" : "text-slate-900"}`;
+      }
+      if (grandIncomeEl) grandIncomeEl.textContent = formatWon(grandIncome);
+      if (grandExpenseEl) grandExpenseEl.textContent = formatWon(grandExpense);
     }
 
     function renderAll() {
