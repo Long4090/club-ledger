@@ -29,7 +29,7 @@
   <!-- Google Fonts (Noto Sans KR & Inter) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Noto+Sans+KR:wght@400;500&display=swap" rel="stylesheet" />
   <!-- LZ-String (공유 링크 URL 압축용) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/lz-string/1.5.0/lz-string.min.js"></script>
   <!-- html2canvas & jsPDF (정산서 이미지/PDF 파일 직접 생성용) -->
@@ -37,10 +37,25 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 
   <style>
+    html, body {
+      overscroll-behavior-x: none;
+    }
     body {
       font-family: 'Noto Sans KR', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       background-color: #f1f5f9;
       -webkit-tap-highlight-color: transparent;
+    }
+    body, div, span, p, a, button, input, select, textarea, label, td, th, li, strong, b, h1, h2, h3, h4, h5, h6 {
+      font-weight: 400 !important;
+    }
+    .fa-solid, .fas, .fa-solid::before, .fas::before {
+      font-weight: 900 !important;
+    }
+    .fa-regular, .far, .fa-brands, .fab, .fa-regular::before, .far::before, .fa-brands::before, .fab::before {
+      font-weight: 400 !important;
+    }
+    #app-shell {
+      touch-action: pan-y;
     }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
@@ -93,9 +108,9 @@
     <div id="readonly-banner" class="hidden bg-indigo-600 text-white px-4 py-2 flex items-center justify-between gap-2 shrink-0 text-xs">
       <div class="flex items-center gap-2 min-w-0">
         <i class="fa-solid fa-eye shrink-0"></i>
-        <span id="readonly-banner-text" class="font-semibold truncate">읽기 전용 모드</span>
+        <span id="readonly-banner-text" class="font-normal truncate">읽기 전용 모드</span>
       </div>
-      <button type="button" id="btn-exit-readonly" class="px-2.5 py-1 bg-white/20 hover:bg-white/30 rounded-lg font-bold whitespace-nowrap transition">
+      <button type="button" id="btn-exit-readonly" class="px-2.5 py-1 bg-white/20 hover:bg-white/30 rounded-lg font-normal whitespace-nowrap transition">
         내 장부로
       </button>
     </div>
@@ -109,12 +124,15 @@
           <i class="fa-solid fa-bars text-lg"></i>
         </button>
         <button type="button" id="btn-header-group-title" class="flex items-center gap-1.5 min-w-0 text-left group px-1.5 py-1 rounded-xl hover:bg-slate-100 active:bg-slate-200/70 transition">
-          <h1 id="header-group-name" class="text-base sm:text-lg font-extrabold text-slate-800 truncate">모임 없음</h1>
+          <h1 id="header-group-name" class="text-base sm:text-lg font-normal text-slate-800 truncate">모임 없음</h1>
           <i id="header-group-chevron" class="fa-solid fa-chevron-down text-[11px] text-slate-400 group-hover:text-slate-600 shrink-0 transition-transform duration-200"></i>
         </button>
       </div>
 
       <div id="header-actions" class="flex items-center gap-1 shrink-0">
+        <button type="button" id="btn-toggle-search" class="w-9 h-9 rounded-xl hover:bg-slate-100 active:bg-slate-200 flex items-center justify-center text-slate-600 transition" title="내역 검색">
+          <i class="fa-solid fa-magnifying-glass text-base"></i>
+        </button>
         <button type="button" id="btn-open-share-header" class="w-9 h-9 rounded-xl hover:bg-blue-50 active:bg-blue-100 flex items-center justify-center text-[#1E88E5] transition" title="정산서 카톡 보내기 · 공유">
           <i class="fa-solid fa-share-nodes text-base"></i>
         </button>
@@ -134,9 +152,9 @@
         </div>
         <div class="px-3.5 py-2.5 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-2 shrink-0">
           <div class="text-[11px] text-slate-500">
-            전체 잔액 합계 <strong id="dropdown-total-balance" class="text-slate-800 ml-1">0원</strong>
+            전체 잔액 합계 <span id="dropdown-total-balance" class="text-slate-800 ml-1">0원</span>
           </div>
-          <button type="button" id="btn-dropdown-new-group" class="text-xs font-bold text-[#1E88E5] hover:text-blue-700 bg-blue-50 hover:bg-blue-100 px-2.5 py-1.5 rounded-lg transition flex items-center gap-1 shrink-0">
+          <button type="button" id="btn-dropdown-new-group" class="text-xs font-normal text-[#1E88E5] hover:text-blue-700 bg-blue-50 hover:bg-blue-100 px-2.5 py-1.5 rounded-lg transition flex items-center gap-1 shrink-0">
             <i class="fa-solid fa-plus text-[10px]"></i>
             <span>새 모임</span>
           </button>
@@ -150,75 +168,80 @@
     <!-- =================================================================== -->
     <main id="main-content" class="flex-1 flex flex-col overflow-hidden">
 
-      <!-- 요약 카드 -->
-      <section class="px-4 pt-3.5 pb-2.5 shrink-0">
-        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/70">
-          <div class="flex items-center justify-between mb-3">
-            <span class="text-xs font-semibold text-slate-500" id="summary-scope-badge">전체 기준 요약</span>
-            <span class="text-[11px] font-medium text-slate-400" id="summary-tx-count">총 0건</span>
+      <!-- 접이식 검색 바 (헤더 검색 아이콘 클릭 시 표시) -->
+      <div id="header-search-bar" class="hidden px-3 pt-2 pb-0.5 shrink-0 animate-slide-down">
+        <div class="flex items-center gap-1.5">
+          <div class="relative flex-1">
+            <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[11px]"></i>
+            <input type="text" id="filter-search-input" placeholder="내역, 회원명 또는 메모 검색..." class="w-full bg-white border border-blue-200 rounded-xl pl-8 pr-8 py-1.5 text-xs text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1E88E5]/30" />
+            <button type="button" id="btn-clear-search" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs p-1" title="검색어 지우기">
+              <i class="fa-solid fa-circle-xmark"></i>
+            </button>
           </div>
-          <div class="grid grid-cols-3 gap-2 text-center">
-            <div class="bg-rose-50/70 rounded-xl py-2.5 px-1.5 border border-rose-100/80">
-              <div class="text-[11px] font-medium text-slate-500 mb-0.5">총입금</div>
-              <div id="summary-income" class="text-sm sm:text-base font-extrabold text-[#E53935] truncate">0원</div>
-            </div>
-            <div class="bg-blue-50/70 rounded-xl py-2.5 px-1.5 border border-blue-100/80">
-              <div class="text-[11px] font-medium text-slate-500 mb-0.5">총지출</div>
-              <div id="summary-expense" class="text-sm sm:text-base font-extrabold text-[#1E88E5] truncate">0원</div>
-            </div>
-            <div class="bg-slate-100/90 rounded-xl py-2.5 px-1.5 border border-slate-200/70">
-              <div class="text-[11px] font-medium text-slate-600 mb-0.5">현재 잔액</div>
-              <div id="summary-balance" class="text-sm sm:text-base font-extrabold text-slate-900 truncate">0원</div>
-            </div>
-          </div>
+          <button type="button" id="btn-close-search-bar" class="px-2.5 py-1.5 bg-slate-200/80 hover:bg-slate-200 text-slate-600 rounded-xl text-[11px] font-normal shrink-0 transition">
+            닫기
+          </button>
         </div>
-      </section>
+      </div>
 
-      <!-- 필터 & 검색 영역 -->
-      <section class="px-4 pb-2.5 space-y-2 shrink-0">
-        <div class="flex items-center gap-2">
+      <!-- 필터 영역 (상단 고정) -->
+      <section class="px-3 pt-2 pb-2 shrink-0">
+        <div class="flex items-center gap-1.5">
           <!-- 입금/지출 필터 탭 -->
-          <div class="flex bg-slate-200/70 p-1 rounded-xl shrink-0">
-            <button type="button" data-filter-type="all" class="filter-type-btn px-3 py-1.5 rounded-lg text-xs font-bold transition bg-white text-slate-800 shadow-sm">전체</button>
-            <button type="button" data-filter-type="income" class="filter-type-btn px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-500">입금</button>
-            <button type="button" data-filter-type="expense" class="filter-type-btn px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-500">지출</button>
+          <div class="flex bg-slate-200/70 p-0.5 rounded-xl shrink-0">
+            <button type="button" data-filter-type="all" class="filter-type-btn px-2.5 py-1 rounded-lg text-[11px] font-normal transition bg-white text-slate-800 shadow-sm">전체</button>
+            <button type="button" data-filter-type="income" class="filter-type-btn px-2.5 py-1 rounded-lg text-[11px] font-normal transition text-slate-500">입금</button>
+            <button type="button" data-filter-type="expense" class="filter-type-btn px-2.5 py-1 rounded-lg text-[11px] font-normal transition text-slate-500">지출</button>
           </div>
           <!-- 이벤트 필터 -->
-          <select id="filter-event-select" class="flex-1 min-w-0 bg-white border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#1E88E5]/30">
+          <select id="filter-event-select" class="flex-1 min-w-0 bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-[11px] font-normal text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#1E88E5]/30">
             <option value="all">전체 이벤트</option>
           </select>
         </div>
-
-        <!-- 검색창 -->
-        <div class="relative">
-          <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-          <input type="text" id="filter-search-input" placeholder="내역, 회원명 또는 메모 검색..." class="w-full bg-white border border-slate-200 rounded-xl pl-8 pr-8 py-2 text-xs text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1E88E5]/30" />
-          <button type="button" id="btn-clear-search" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs p-1">
-            <i class="fa-solid fa-circle-xmark"></i>
-          </button>
-        </div>
       </section>
 
-      <!-- 거래 내역 리스트 (드래그/스크롤 가능) -->
-      <section id="tx-list-container" class="flex-1 overflow-y-auto px-4 pb-24 space-y-2 no-scrollbar">
+      <!-- 거래 내역 리스트 (드래그/스크롤 가능 · 슬림 카드형) -->
+      <section id="tx-list-container" class="flex-1 overflow-y-auto px-3 pb-2 space-y-1.5 no-scrollbar">
         <!-- JS로 렌더링 -->
+      </section>
+
+      <!-- 전체 기준 요약 (하단 고정 · 천만 단위 표시 최적화) -->
+      <section class="shrink-0 bg-white border-t border-slate-200/80 px-2.5 pt-1.5 pb-1.5 shadow-[0_-4px_12px_-4px_rgba(15,23,42,0.06)] z-10">
+        <div class="flex items-center justify-between px-1 mb-1">
+          <span class="text-[10.5px] font-normal text-slate-500 truncate" id="summary-scope-badge">전체 기준 요약</span>
+          <span class="text-[10.5px] font-normal text-slate-400 shrink-0 ml-2" id="summary-tx-count">총 0건</span>
+        </div>
+        <div class="grid grid-cols-3 gap-1.5 text-center">
+          <div class="bg-slate-100/90 rounded-xl py-1 px-1 border border-slate-200/80">
+            <div class="text-[10px] font-normal text-slate-500">총입금</div>
+            <div id="summary-income" class="text-[12.5px] sm:text-sm font-normal text-[#E53935] tracking-tighter tabular-nums whitespace-nowrap">0원</div>
+          </div>
+          <div class="bg-slate-100/90 rounded-xl py-1 px-1 border border-slate-200/80">
+            <div class="text-[10px] font-normal text-slate-500">총지출</div>
+            <div id="summary-expense" class="text-[12.5px] sm:text-sm font-normal text-[#1E88E5] tracking-tighter tabular-nums whitespace-nowrap">0원</div>
+          </div>
+          <div class="bg-slate-100/90 rounded-xl py-1 px-1 border border-slate-200/80">
+            <div class="text-[10px] font-normal text-slate-600">현재 잔액</div>
+            <div id="summary-balance" class="text-[12.5px] sm:text-sm font-normal text-slate-900 tracking-tighter tabular-nums whitespace-nowrap">0원</div>
+          </div>
+        </div>
       </section>
     </main>
 
     <!-- =================================================================== -->
-    <!-- 하단 고정 입력 바 (+ 입금 / - 지출 / 스마트 자동 입력) -->
+    <!-- 하단 고정 입력 바 (+ 입금 / - 지출 / 스마트 자동 입력 · 상단 요약 칸과 동일 3등분) -->
     <!-- =================================================================== -->
-    <div id="bottom-action-bar" class="absolute bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-slate-200/80 px-4 py-3 flex items-center gap-2 z-20">
-      <button type="button" id="btn-open-income-modal" class="flex-1 py-3 bg-[#E53935] hover:bg-red-600 active:bg-red-700 text-white font-bold text-sm rounded-xl shadow-sm transition flex items-center justify-center gap-1.5">
-        <i class="fa-solid fa-plus text-xs"></i>
+    <div id="bottom-action-bar" class="shrink-0 bg-white/95 backdrop-blur-md border-t border-slate-200/80 px-2.5 py-1.5 grid grid-cols-3 gap-1.5 z-20">
+      <button type="button" id="btn-open-income-modal" class="w-full py-2 bg-rose-100 hover:bg-rose-200/80 active:bg-rose-200 text-rose-700 border border-rose-200/80 font-normal text-xs rounded-xl shadow-sm transition flex items-center justify-center gap-1">
+        <i class="fa-solid fa-plus text-[11px]"></i>
         <span>입금</span>
       </button>
-      <button type="button" id="btn-open-expense-modal" class="flex-1 py-3 bg-[#1E88E5] hover:bg-blue-600 active:bg-blue-700 text-white font-bold text-sm rounded-xl shadow-sm transition flex items-center justify-center gap-1.5">
-        <i class="fa-solid fa-minus text-xs"></i>
+      <button type="button" id="btn-open-expense-modal" class="w-full py-2 bg-sky-100 hover:bg-sky-200/80 active:bg-sky-200 text-sky-700 border border-sky-200/80 font-normal text-xs rounded-xl shadow-sm transition flex items-center justify-center gap-1">
+        <i class="fa-solid fa-minus text-[11px]"></i>
         <span>지출</span>
       </button>
-      <button type="button" id="btn-open-smart-modal" class="px-3.5 py-3 bg-slate-800 hover:bg-slate-900 active:bg-black text-white font-bold text-xs rounded-xl shadow-sm transition flex items-center justify-center gap-1.5 shrink-0" title="문자/카톡 스마트 자동 입력">
-        <i class="fa-solid fa-wand-magic-sparkles text-amber-300"></i>
+      <button type="button" id="btn-open-smart-modal" class="w-full py-2 bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-700 border border-slate-200 font-normal text-xs rounded-xl shadow-sm transition flex items-center justify-center gap-1" title="문자/카톡 스마트 자동 입력">
+        <i class="fa-solid fa-wand-magic-sparkles text-amber-500 text-[11px]"></i>
         <span>스마트</span>
       </button>
     </div>
@@ -230,16 +253,16 @@
       <div class="w-16 h-16 rounded-2xl bg-blue-50 text-[#1E88E5] flex items-center justify-center mb-4 shadow-sm">
         <i class="fa-solid fa-book-open text-2xl"></i>
       </div>
-      <h2 class="text-lg font-extrabold text-slate-800 mb-1.5">등록된 모임이 없습니다</h2>
+      <h2 class="text-lg font-normal text-slate-800 mb-1.5">등록된 모임이 없습니다</h2>
       <p class="text-xs text-slate-500 leading-relaxed mb-6">
         새 모임을 만들어 회원 명단과 회비 입출금 내역을<br />간편하게 관리해 보세요.
       </p>
       <div class="flex flex-col items-center gap-2.5 w-full max-w-[220px]">
-        <button type="button" id="btn-empty-create-group" class="w-full px-5 py-3 bg-[#1E88E5] hover:bg-blue-600 active:bg-blue-700 text-white font-bold text-sm rounded-xl shadow-md transition flex items-center justify-center gap-2">
+        <button type="button" id="btn-empty-create-group" class="w-full px-5 py-3 bg-[#1E88E5] hover:bg-blue-600 active:bg-blue-700 text-white font-normal text-sm rounded-xl shadow-md transition flex items-center justify-center gap-2">
           <i class="fa-solid fa-plus"></i>
           <span>새 모임 만들기</span>
         </button>
-        <button type="button" id="btn-empty-import-backup" class="w-full px-4 py-2.5 bg-white hover:bg-slate-100 active:bg-slate-200 text-slate-600 border border-slate-200 font-bold text-xs rounded-xl transition flex items-center justify-center gap-1.5">
+        <button type="button" id="btn-empty-import-backup" class="w-full px-4 py-2.5 bg-white hover:bg-slate-100 active:bg-slate-200 text-slate-600 border border-slate-200 font-normal text-xs rounded-xl transition flex items-center justify-center gap-1.5">
           <i class="fa-solid fa-upload text-[11px]"></i>
           <span>백업 파일 불러오기</span>
         </button>
@@ -258,7 +281,7 @@
             <div class="w-8 h-8 rounded-xl bg-blue-50 text-[#1E88E5] flex items-center justify-center">
               <i class="fa-solid fa-wallet text-sm"></i>
             </div>
-            <span class="font-extrabold text-slate-800 text-base">내 모임 목록</span>
+            <span class="font-normal text-slate-800 text-base">내 모임 목록</span>
           </div>
           <button type="button" id="btn-close-drawer" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-500">
             <i class="fa-solid fa-xmark text-lg"></i>
@@ -270,8 +293,8 @@
           <!-- 모임 목록 섹션 -->
           <div>
             <div class="flex items-center justify-between mb-2 px-1">
-              <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">모임 선택</span>
-              <button type="button" id="btn-drawer-new-group" class="text-xs font-bold text-[#1E88E5] hover:text-blue-700 flex items-center gap-1">
+              <span class="text-[11px] font-normal text-slate-400 uppercase tracking-wider">모임 선택</span>
+              <button type="button" id="btn-drawer-new-group" class="text-xs font-normal text-[#1E88E5] hover:text-blue-700 flex items-center gap-1">
                 <i class="fa-solid fa-plus text-[10px]"></i> 새 모임
               </button>
             </div>
@@ -283,8 +306,8 @@
           <!-- 현재 모임 관리 섹션 -->
           <div id="drawer-current-group-menu" class="pt-3 border-t border-slate-100 space-y-2">
             <div class="flex items-center justify-between gap-2 px-1 mb-2">
-              <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider shrink-0">현재 모임 관리</span>
-              <span id="drawer-current-group-name" class="text-[11px] font-bold text-[#1E88E5] truncate"></span>
+              <span class="text-[11px] font-normal text-slate-400 uppercase tracking-wider shrink-0">현재 모임 관리</span>
+              <span id="drawer-current-group-name" class="text-[11px] font-normal text-[#1E88E5] truncate"></span>
             </div>
 
             <!-- 회원 명단 관리 -->
@@ -294,7 +317,7 @@
                   <i class="fa-solid fa-users text-sm"></i>
                 </div>
                 <div class="min-w-0">
-                  <div class="text-sm font-semibold text-slate-800">회원 명단 관리</div>
+                  <div class="text-sm font-normal text-slate-800">회원 명단 관리</div>
                   <div id="drawer-member-count" class="text-[11px] text-slate-500 truncate">0명 등록됨</div>
                 </div>
               </div>
@@ -308,7 +331,7 @@
                   <i class="fa-solid fa-calendar-check text-sm"></i>
                 </div>
                 <div class="min-w-0">
-                  <div class="text-sm font-semibold text-slate-800">이벤트 관리</div>
+                  <div class="text-sm font-normal text-slate-800">이벤트 관리</div>
                   <div id="drawer-event-count" class="text-[11px] text-slate-500 truncate">0개 이벤트</div>
                 </div>
               </div>
@@ -322,7 +345,7 @@
                   <i class="fa-solid fa-note-sticky text-sm"></i>
                 </div>
                 <div class="min-w-0">
-                  <div class="text-sm font-semibold text-slate-800">모임 규칙 · 메모</div>
+                  <div class="text-sm font-normal text-slate-800">모임 규칙 · 메모</div>
                   <div id="drawer-notes-preview" class="text-[11px] text-slate-500 truncate">작성된 내용이 없습니다</div>
                 </div>
               </div>
@@ -336,7 +359,7 @@
                   <i class="fa-solid fa-paper-plane text-sm"></i>
                 </div>
                 <div class="min-w-0">
-                  <div class="text-sm font-semibold text-slate-800">정산서 카톡 보내기 · 공유</div>
+                  <div class="text-sm font-normal text-slate-800">정산서 카톡 보내기 · 공유</div>
                   <div class="text-[11px] text-slate-500 truncate">이미지·PDF 정산서 전송 및 읽기 링크</div>
                 </div>
               </div>
@@ -349,13 +372,13 @@
         <div class="p-4 border-t border-slate-200 bg-slate-50 shrink-0">
           <div class="bg-slate-800 text-white rounded-2xl p-3.5 shadow-sm">
             <div class="flex items-center justify-between mb-1">
-              <span class="text-[11px] font-semibold text-slate-300 flex items-center gap-1.5">
+              <span class="text-[11px] font-normal text-slate-300 flex items-center gap-1.5">
                 <i class="fa-solid fa-building-columns text-sky-400"></i>
                 전체 모임 잔액 합계
               </span>
-              <span id="drawer-total-group-count" class="text-[10px] font-bold bg-white/15 px-2 py-0.5 rounded-full text-slate-200">0개 모임</span>
+              <span id="drawer-total-group-count" class="text-[10px] font-normal bg-white/15 px-2 py-0.5 rounded-full text-slate-200">0개 모임</span>
             </div>
-            <div id="drawer-total-balance" class="text-lg font-extrabold text-white tracking-tight">0원</div>
+            <div id="drawer-total-balance" class="text-lg font-normal text-white tracking-tight">0원</div>
           </div>
           <div class="mt-2.5 text-center text-[10px] text-slate-400 tracking-wide">
             &copy; 2026 Longbae, Jeon. All rights reserved.
@@ -371,7 +394,7 @@
     <div id="tx-modal-overlay" class="hidden absolute inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center animate-fade-in">
       <div class="w-full sm:w-[92%] max-h-[90%] bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-slide-up">
         <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between shrink-0">
-          <h2 id="tx-modal-title" class="text-base font-bold text-slate-800">입출금 입력</h2>
+          <h2 id="tx-modal-title" class="text-base font-normal text-slate-800">입출금 입력</h2>
           <button type="button" id="btn-close-tx-modal" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-500">
             <i class="fa-solid fa-xmark text-lg"></i>
           </button>
@@ -382,25 +405,25 @@
 
           <!-- 입금 / 지출 탭 -->
           <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl">
-            <button type="button" id="tx-tab-income" class="py-2 rounded-lg text-sm font-bold transition bg-[#E53935] text-white shadow-sm">입금 (+)</button>
-            <button type="button" id="tx-tab-expense" class="py-2 rounded-lg text-sm font-bold transition text-slate-500">지출 (-)</button>
+            <button type="button" id="tx-tab-income" class="py-2 rounded-lg text-sm font-normal transition bg-rose-100 text-rose-700 border border-rose-200/80 shadow-sm">입금 (+)</button>
+            <button type="button" id="tx-tab-expense" class="py-2 rounded-lg text-sm font-normal transition text-slate-500">지출 (-)</button>
           </div>
 
           <!-- 금액 -->
           <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1.5">금액 (원)</label>
-            <input type="number" id="tx-amount" inputmode="numeric" required min="1" placeholder="예: 30000" class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-base font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1E88E5]/30" />
+            <label class="block text-xs font-normal text-slate-600 mb-1.5">금액 (원)</label>
+            <input type="number" id="tx-amount" inputmode="numeric" required min="1" placeholder="예: 30000" class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-base font-normal text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1E88E5]/30" />
           </div>
 
           <!-- 내역 설명 -->
           <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1.5">내역</label>
-            <input type="text" id="tx-description" required placeholder="예: 5월 정기 회비 / 식대 결제" class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1E88E5]/30" />
+            <label class="block text-xs font-normal text-slate-600 mb-1.5">내역 <span class="text-slate-400 font-normal">(미입력 시 자동 입력)</span></label>
+            <input type="text" id="tx-description" placeholder="예: 회비 납입 / 식대 결제" class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1E88E5]/30" />
           </div>
 
           <!-- 입금 회원 선택 (입금 탭일 때만 표시) -->
           <div id="tx-member-wrap">
-            <label class="block text-xs font-bold text-slate-600 mb-1.5">입금 회원</label>
+            <label class="block text-xs font-normal text-slate-600 mb-1.5">입금 회원</label>
             <div class="flex gap-2">
               <select id="tx-member-select" class="flex-1 border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-[#1E88E5]/30">
                 <option value="">회원 선택 (미지정)</option>
@@ -411,7 +434,7 @@
 
           <!-- 이벤트 선택 -->
           <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1.5">이벤트 분류</label>
+            <label class="block text-xs font-normal text-slate-600 mb-1.5">이벤트 분류</label>
             <select id="tx-event-select" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-[#1E88E5]/30">
               <option value="">지정안함</option>
             </select>
@@ -419,22 +442,22 @@
 
           <!-- 날짜 및 시간 -->
           <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1.5">일시</label>
+            <label class="block text-xs font-normal text-slate-600 mb-1.5">일시</label>
             <input type="datetime-local" id="tx-date" required class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1E88E5]/30" />
           </div>
 
           <!-- 간단한 메모 -->
           <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1.5">간단한 메모 <span class="text-slate-400 font-normal">(선택)</span></label>
+            <label class="block text-xs font-normal text-slate-600 mb-1.5">간단한 메모 <span class="text-slate-400 font-normal">(선택)</span></label>
             <textarea id="tx-memo" rows="2" placeholder="예: 영수증 보관, 계좌이체 확인, 비고 등" class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1E88E5]/30 resize-none"></textarea>
           </div>
 
           <!-- 버튼 -->
           <div class="pt-2 flex items-center gap-2">
-            <button type="button" id="btn-delete-tx" class="hidden px-4 py-3 bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-sm rounded-xl transition">
+            <button type="button" id="btn-delete-tx" class="hidden px-4 py-3 bg-rose-50 hover:bg-rose-100 text-rose-600 font-normal text-sm rounded-xl transition">
               삭제
             </button>
-            <button type="submit" class="flex-1 py-3 bg-[#1E88E5] hover:bg-blue-600 active:bg-blue-700 text-white font-bold text-sm rounded-xl shadow-sm transition">
+            <button type="submit" class="flex-1 py-3 bg-[#1E88E5] hover:bg-blue-600 active:bg-blue-700 text-white font-normal text-sm rounded-xl shadow-sm transition">
               저장하기
             </button>
           </div>
@@ -450,7 +473,7 @@
         <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between shrink-0">
           <div class="flex items-center gap-2">
             <i class="fa-solid fa-users text-emerald-600"></i>
-            <h2 class="text-base font-bold text-slate-800">회원 명단 관리</h2>
+            <h2 class="text-base font-normal text-slate-800">회원 명단 관리</h2>
           </div>
           <button type="button" id="btn-close-member-modal" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-500">
             <i class="fa-solid fa-xmark text-lg"></i>
@@ -460,7 +483,7 @@
         <div class="p-4 border-b border-slate-100 bg-slate-50/70 shrink-0">
           <form id="member-add-form" class="flex gap-2">
             <input type="text" id="member-name-input" placeholder="새 회원 이름 입력 후 저장..." autocomplete="off" class="flex-1 border border-slate-200 bg-white rounded-xl px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/30" />
-            <button type="submit" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold text-sm rounded-xl shadow-sm transition shrink-0">
+            <button type="submit" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-normal text-sm rounded-xl shadow-sm transition shrink-0">
               저장
             </button>
           </form>
@@ -481,7 +504,7 @@
         <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between shrink-0">
           <div class="flex items-center gap-2">
             <i class="fa-solid fa-calendar-check text-amber-600"></i>
-            <h2 class="text-base font-bold text-slate-800">이벤트 관리</h2>
+            <h2 class="text-base font-normal text-slate-800">이벤트 관리</h2>
           </div>
           <button type="button" id="btn-close-event-modal" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-500">
             <i class="fa-solid fa-xmark text-lg"></i>
@@ -491,7 +514,7 @@
         <div class="p-4 border-b border-slate-100 bg-slate-50/70 shrink-0">
           <form id="event-add-form" class="flex gap-2">
             <input type="text" id="event-name-input" placeholder="예: 5월 봄 야유회, 송년회" autocomplete="off" class="flex-1 border border-slate-200 bg-white rounded-xl px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500/30" />
-            <button type="submit" class="px-4 py-2.5 bg-amber-500 hover:bg-amber-600 active:bg-amber-700 text-white font-bold text-sm rounded-xl shadow-sm transition shrink-0">
+            <button type="submit" class="px-4 py-2.5 bg-amber-500 hover:bg-amber-600 active:bg-amber-700 text-white font-normal text-sm rounded-xl shadow-sm transition shrink-0">
               추가
             </button>
           </form>
@@ -512,7 +535,7 @@
           <div class="flex items-center gap-2 min-w-0">
             <i class="fa-solid fa-note-sticky text-violet-600"></i>
             <div class="min-w-0">
-              <h2 class="text-base font-bold text-slate-800 truncate">모임 규칙 · 메모</h2>
+              <h2 class="text-base font-normal text-slate-800 truncate">모임 규칙 · 메모</h2>
               <p id="notes-updated-at" class="text-[10px] text-slate-400">저장 기록 없음</p>
             </div>
           </div>
@@ -525,8 +548,8 @@
           <!-- 모임 규칙 -->
           <div>
             <div class="flex items-center justify-between mb-1.5">
-              <label class="text-xs font-bold text-slate-700">모임 규칙 (회칙)</label>
-              <button type="button" id="btn-copy-rules" class="text-[11px] font-bold text-violet-600 hover:text-violet-800 bg-violet-50 px-2.5 py-1 rounded-lg transition">
+              <label class="text-xs font-normal text-slate-700">모임 규칙 (회칙)</label>
+              <button type="button" id="btn-copy-rules" class="text-[11px] font-normal text-violet-600 hover:text-violet-800 bg-violet-50 px-2.5 py-1 rounded-lg transition">
                 <i class="fa-regular fa-copy mr-1"></i>복사
               </button>
             </div>
@@ -536,8 +559,8 @@
           <!-- 자유 메모 -->
           <div>
             <div class="flex items-center justify-between mb-1.5">
-              <label class="text-xs font-bold text-slate-700">자유 메모 (계좌번호, 공지 등)</label>
-              <button type="button" id="btn-copy-memo" class="text-[11px] font-bold text-violet-600 hover:text-violet-800 bg-violet-50 px-2.5 py-1 rounded-lg transition">
+              <label class="text-xs font-normal text-slate-700">자유 메모 (계좌번호, 공지 등)</label>
+              <button type="button" id="btn-copy-memo" class="text-[11px] font-normal text-violet-600 hover:text-violet-800 bg-violet-50 px-2.5 py-1 rounded-lg transition">
                 <i class="fa-regular fa-copy mr-1"></i>복사
               </button>
             </div>
@@ -546,7 +569,7 @@
         </div>
 
         <div class="p-4 border-t border-slate-100 shrink-0">
-          <button type="button" id="btn-save-notes" class="w-full py-3 bg-violet-600 hover:bg-violet-700 active:bg-violet-800 text-white font-bold text-sm rounded-xl shadow-sm transition">
+          <button type="button" id="btn-save-notes" class="w-full py-3 bg-violet-600 hover:bg-violet-700 active:bg-violet-800 text-white font-normal text-sm rounded-xl shadow-sm transition">
             규칙 · 메모 저장
           </button>
         </div>
@@ -559,7 +582,7 @@
     <div id="new-group-modal-overlay" class="hidden absolute inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center animate-fade-in">
       <div class="w-full sm:w-[92%] max-h-[88%] bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-slide-up">
         <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between shrink-0">
-          <h2 id="new-group-modal-title" class="text-base font-bold text-slate-800">새 모임 만들기 (1/2)</h2>
+          <h2 id="new-group-modal-title" class="text-base font-normal text-slate-800">새 모임 만들기 (1/2)</h2>
           <button type="button" id="btn-close-new-group-modal" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-500">
             <i class="fa-solid fa-xmark text-lg"></i>
           </button>
@@ -568,10 +591,10 @@
         <!-- 1단계: 모임 이름 -->
         <div id="new-group-step-1" class="p-5 space-y-4">
           <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1.5">모임 이름</label>
-            <input type="text" id="new-group-name-input" placeholder="예: 주말 등산 동호회, 대학 동기 모임" autocomplete="off" class="w-full border border-slate-200 rounded-xl px-3.5 py-3 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1E88E5]/30" />
+            <label class="block text-xs font-normal text-slate-600 mb-1.5">모임 이름</label>
+            <input type="text" id="new-group-name-input" placeholder="예: 주말 등산 동호회, 대학 동기 모임" autocomplete="off" class="w-full border border-slate-200 rounded-xl px-3.5 py-3 text-sm font-normal text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1E88E5]/30" />
           </div>
-          <button type="button" id="btn-new-group-next" class="w-full py-3 bg-[#1E88E5] hover:bg-blue-600 text-white font-bold text-sm rounded-xl shadow-sm transition">
+          <button type="button" id="btn-new-group-next" class="w-full py-3 bg-[#1E88E5] hover:bg-blue-600 text-white font-normal text-sm rounded-xl shadow-sm transition">
             다음 (회원 등록)
           </button>
         </div>
@@ -583,14 +606,14 @@
           </div>
           <form id="new-group-member-form" class="flex gap-2 shrink-0">
             <input type="text" id="new-group-member-input" placeholder="회원 이름 입력 후 추가..." autocomplete="off" class="flex-1 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1E88E5]/30" />
-            <button type="submit" class="px-4 py-2.5 bg-slate-800 hover:bg-slate-900 text-white font-bold text-sm rounded-xl shrink-0">추가</button>
+            <button type="submit" class="px-4 py-2.5 bg-slate-800 hover:bg-slate-900 text-white font-normal text-sm rounded-xl shrink-0">추가</button>
           </form>
           <div id="new-group-member-chips" class="flex-1 overflow-y-auto flex flex-wrap content-start gap-2 py-1 no-scrollbar min-h-[80px]">
             <!-- 칩 렌더링 -->
           </div>
           <div class="flex gap-2 pt-2 shrink-0">
-            <button type="button" id="btn-new-group-back" class="px-4 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm rounded-xl transition">이전</button>
-            <button type="button" id="btn-new-group-finish" class="flex-1 py-3 bg-[#1E88E5] hover:bg-blue-600 text-white font-bold text-sm rounded-xl shadow-sm transition">모임 생성 완료</button>
+            <button type="button" id="btn-new-group-back" class="px-4 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-normal text-sm rounded-xl transition">이전</button>
+            <button type="button" id="btn-new-group-finish" class="flex-1 py-3 bg-[#1E88E5] hover:bg-blue-600 text-white font-normal text-sm rounded-xl shadow-sm transition">모임 생성 완료</button>
           </div>
         </div>
       </div>
@@ -604,7 +627,7 @@
         <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between shrink-0">
           <div class="flex items-center gap-2">
             <i class="fa-solid fa-wand-magic-sparkles text-[#1E88E5]"></i>
-            <h2 class="text-base font-bold text-slate-800">스마트 자동 입력</h2>
+            <h2 class="text-base font-normal text-slate-800">스마트 자동 입력</h2>
           </div>
           <button type="button" id="btn-close-smart-modal" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-500">
             <i class="fa-solid fa-xmark text-lg"></i>
@@ -613,16 +636,16 @@
 
         <div class="p-5 flex-1 overflow-y-auto space-y-4 no-scrollbar">
           <div class="p-3 bg-blue-50/70 border border-blue-100 rounded-xl text-xs text-slate-600 leading-relaxed">
-            은행 입출금 알림 문자나 카톡 알림을 복사해 붙여넣으면 <strong>입금/지출·금액·이름</strong>을 자동으로 추출합니다. (여러 건을 한 번에 붙여넣어도 됩니다.)
+            은행 입출금 알림 문자나 카톡 알림을 복사해 붙여넣으면 <span>입금/지출·금액·이름</span>을 자동으로 추출합니다. (여러 건을 한 번에 붙여넣어도 됩니다.)
           </div>
 
           <div>
             <textarea id="smart-text-input" rows="5" placeholder="예:&#10;[카카오뱅크] 입금 30,000원 홍길동&#10;[농협] 출금 125,000원 맛있는식당" class="w-full border border-slate-200 rounded-xl p-3 text-xs sm:text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1E88E5]/30"></textarea>
             <div class="mt-2 flex gap-2">
-              <select id="smart-event-select" class="flex-1 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 bg-white">
+              <select id="smart-event-select" class="flex-1 border border-slate-200 rounded-xl px-3 py-2 text-xs font-normal text-slate-700 bg-white">
                 <option value="">이벤트 지정안함</option>
               </select>
-              <button type="button" id="btn-analyze-smart-text" class="px-4 py-2 bg-[#1E88E5] hover:bg-blue-600 text-white font-bold text-xs rounded-xl shadow-sm transition shrink-0">
+              <button type="button" id="btn-analyze-smart-text" class="px-4 py-2 bg-[#1E88E5] hover:bg-blue-600 text-white font-normal text-xs rounded-xl shadow-sm transition shrink-0">
                 내역 분석하기
               </button>
             </div>
@@ -631,13 +654,13 @@
           <!-- 분석 결과 대기 목록 -->
           <div id="smart-pending-section" class="hidden space-y-2 pt-2 border-t border-slate-100">
             <div class="flex items-center justify-between">
-              <span class="text-xs font-bold text-slate-700">추출된 내역 (<span id="smart-pending-count">0</span>건)</span>
-              <button type="button" id="btn-clear-smart-pending" class="text-[11px] font-semibold text-slate-400 hover:text-slate-600">비우기</button>
+              <span class="text-xs font-normal text-slate-700">추출된 내역 (<span id="smart-pending-count">0</span>건)</span>
+              <button type="button" id="btn-clear-smart-pending" class="text-[11px] font-normal text-slate-400 hover:text-slate-600">비우기</button>
             </div>
             <div id="smart-pending-list" class="space-y-2">
               <!-- JS 렌더링 -->
             </div>
-            <button type="button" id="btn-approve-smart-items" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl shadow-sm transition">
+            <button type="button" id="btn-approve-smart-items" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-normal text-sm rounded-xl shadow-sm transition">
               선택한 내역 장부에 일괄 등록
             </button>
           </div>
@@ -653,7 +676,7 @@
         <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between shrink-0">
           <div class="flex items-center gap-2">
             <i class="fa-solid fa-gear text-slate-600"></i>
-            <h2 class="text-base font-bold text-slate-800">설정 · 백업 및 관리</h2>
+            <h2 class="text-base font-normal text-slate-800">설정 · 백업 및 관리</h2>
           </div>
           <button type="button" id="btn-close-settings-modal" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-500">
             <i class="fa-solid fa-xmark text-lg"></i>
@@ -663,7 +686,7 @@
         <div class="p-5 flex-1 overflow-y-auto space-y-4 no-scrollbar">
           <!-- 현재 모임 개별 내보내기 / 가져오기 -->
           <div class="p-4 bg-blue-50/60 border border-blue-100 rounded-2xl space-y-2.5">
-            <div class="text-xs font-bold text-blue-900 flex items-center gap-1.5">
+            <div class="text-xs font-normal text-blue-900 flex items-center gap-1.5">
               <i class="fa-solid fa-folder-open text-[#1E88E5]"></i>
               <span>현재 모임만 따로 인수인계 (개별 백업)</span>
             </div>
@@ -671,11 +694,11 @@
               다른 모임은 그대로 두고 특정 모임 1개만 파일로 내보내거나 가져올 수 있습니다.
             </p>
             <div class="grid grid-cols-1 gap-2">
-              <button type="button" id="btn-export-single-group" class="w-full py-2.5 px-3 bg-white hover:bg-blue-50 text-[#1E88E5] border border-blue-200 font-bold text-xs rounded-xl transition flex items-center justify-center gap-2">
+              <button type="button" id="btn-export-single-group" class="w-full py-2.5 px-3 bg-white hover:bg-blue-50 text-[#1E88E5] border border-blue-200 font-normal text-xs rounded-xl transition flex items-center justify-center gap-2">
                 <i class="fa-solid fa-file-export"></i>
                 <span>현재 모임만 내보내기 (JSON)</span>
               </button>
-              <button type="button" id="btn-import-single-group" class="w-full py-2.5 px-3 bg-[#1E88E5] hover:bg-blue-600 text-white font-bold text-xs rounded-xl transition flex items-center justify-center gap-2">
+              <button type="button" id="btn-import-single-group" class="w-full py-2.5 px-3 bg-[#1E88E5] hover:bg-blue-600 text-white font-normal text-xs rounded-xl transition flex items-center justify-center gap-2">
                 <i class="fa-solid fa-file-import"></i>
                 <span>모임 파일 가져오기 (기존 모임 유지)</span>
               </button>
@@ -685,16 +708,16 @@
 
           <!-- 전체 데이터 백업 / 복원 -->
           <div class="p-4 bg-slate-50 border border-slate-200/80 rounded-2xl space-y-2.5">
-            <div class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+            <div class="text-xs font-normal text-slate-800 flex items-center gap-1.5">
               <i class="fa-solid fa-database text-slate-600"></i>
               <span>전체 모임 일괄 백업 · 복원</span>
             </div>
             <div class="grid grid-cols-1 gap-2">
-              <button type="button" id="btn-export-all" class="w-full py-2.5 px-3 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 font-bold text-xs rounded-xl transition flex items-center justify-center gap-2">
+              <button type="button" id="btn-export-all" class="w-full py-2.5 px-3 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 font-normal text-xs rounded-xl transition flex items-center justify-center gap-2">
                 <i class="fa-solid fa-download"></i>
                 <span>전체 데이터 백업 파일 저장 (JSON)</span>
               </button>
-              <button type="button" id="btn-import-all" class="w-full py-2.5 px-3 bg-slate-700 hover:bg-slate-800 text-white font-bold text-xs rounded-xl transition flex items-center justify-center gap-2">
+              <button type="button" id="btn-import-all" class="w-full py-2.5 px-3 bg-slate-700 hover:bg-slate-800 text-white font-normal text-xs rounded-xl transition flex items-center justify-center gap-2">
                 <i class="fa-solid fa-upload"></i>
                 <span>전체 백업 파일에서 복원하기</span>
               </button>
@@ -704,14 +727,14 @@
 
           <!-- 전체 모임 완전 삭제 (빈 상태로 리셋) -->
           <div class="p-4 bg-rose-50/70 border border-rose-200 rounded-2xl space-y-2.5">
-            <div class="text-xs font-bold text-rose-800 flex items-center gap-1.5">
+            <div class="text-xs font-normal text-rose-800 flex items-center gap-1.5">
               <i class="fa-solid fa-triangle-exclamation text-rose-600"></i>
               <span>데이터 완전 초기화</span>
             </div>
             <p class="text-[11px] text-rose-700/80 leading-relaxed">
               등록된 모든 모임·회원·거래내역·메모를 완전히 지우고 처음 상태(빈 장부)로 되돌립니다.
             </p>
-            <button type="button" id="btn-reset-all-empty" class="w-full py-2.5 px-3 bg-rose-600 hover:bg-rose-700 active:bg-rose-800 text-white font-bold text-xs rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+            <button type="button" id="btn-reset-all-empty" class="w-full py-2.5 px-3 bg-rose-600 hover:bg-rose-700 active:bg-rose-800 text-white font-normal text-xs rounded-xl shadow-sm transition flex items-center justify-center gap-2">
               <i class="fa-solid fa-trash-can"></i>
               <span>전체 모임 완전 삭제 (빈 상태로 리셋)</span>
             </button>
@@ -733,7 +756,7 @@
         <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between shrink-0">
           <div class="flex items-center gap-2">
             <i class="fa-solid fa-paper-plane text-[#1E88E5]"></i>
-            <h2 class="text-base font-bold text-slate-800">정산서 카톡 보내기 · 공유</h2>
+            <h2 class="text-base font-normal text-slate-800">정산서 카톡 보내기 · 공유</h2>
           </div>
           <button type="button" id="btn-close-share-modal" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-500">
             <i class="fa-solid fa-xmark text-lg"></i>
@@ -743,8 +766,8 @@
         <div class="p-5 flex-1 overflow-y-auto space-y-4 no-scrollbar">
           <!-- 정산 범위 선택 -->
           <div class="space-y-2.5">
-            <label class="block text-xs font-bold text-slate-600">공유할 정산 범위</label>
-            <select id="share-scope-select" class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-[#1E88E5]/30">
+            <label class="block text-xs font-normal text-slate-600">공유할 정산 범위</label>
+            <select id="share-scope-select" class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-normal text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-[#1E88E5]/30">
               <option value="all">현재 모임 전체</option>
             </select>
             <label class="flex items-center gap-2 text-xs text-slate-600 cursor-pointer select-none pt-0.5">
@@ -756,42 +779,42 @@
           <!-- 정산 요약 미리보기 -->
           <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-3.5 space-y-2.5">
             <div class="flex items-center justify-between gap-2">
-              <span id="share-preview-label" class="text-xs font-bold text-slate-700 truncate">전체 내역</span>
-              <span id="share-preview-count" class="text-[11px] font-semibold text-slate-400 shrink-0">0건</span>
+              <span id="share-preview-label" class="text-xs font-normal text-slate-700 truncate">전체 내역</span>
+              <span id="share-preview-count" class="text-[11px] font-normal text-slate-400 shrink-0">0건</span>
             </div>
             <div class="grid grid-cols-3 gap-2 text-center">
               <div class="bg-white rounded-xl py-2 px-1 border border-slate-100">
                 <div class="text-[10px] text-slate-400">총입금</div>
-                <div id="share-preview-income" class="text-xs font-extrabold text-[#E53935] truncate">0원</div>
+                <div id="share-preview-income" class="text-xs font-normal text-[#E53935] truncate">0원</div>
               </div>
               <div class="bg-white rounded-xl py-2 px-1 border border-slate-100">
                 <div class="text-[10px] text-slate-400">총지출</div>
-                <div id="share-preview-expense" class="text-xs font-extrabold text-[#1E88E5] truncate">0원</div>
+                <div id="share-preview-expense" class="text-xs font-normal text-[#1E88E5] truncate">0원</div>
               </div>
               <div class="bg-white rounded-xl py-2 px-1 border border-slate-100">
                 <div class="text-[10px] text-slate-400">잔액</div>
-                <div id="share-preview-balance" class="text-xs font-extrabold text-slate-800 truncate">0원</div>
+                <div id="share-preview-balance" class="text-xs font-normal text-slate-800 truncate">0원</div>
               </div>
             </div>
           </div>
 
           <!-- 파일 생성 중 안내 -->
-          <div id="share-export-status" class="hidden p-3 bg-blue-50 border border-blue-100 rounded-xl flex items-center gap-2.5 text-xs font-semibold text-[#1E88E5]">
+          <div id="share-export-status" class="hidden p-3 bg-blue-50 border border-blue-100 rounded-xl flex items-center gap-2.5 text-xs font-normal text-[#1E88E5]">
             <i class="fa-solid fa-spinner fa-spin"></i>
             <span id="share-export-status-text">정산서 파일을 생성하고 있습니다...</span>
           </div>
 
           <!-- ① 카톡 보내기 (이미지 / PDF) -->
           <div class="space-y-2">
-            <div class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+            <div class="text-xs font-normal text-slate-700 flex items-center gap-1.5">
               <i class="fa-solid fa-comment text-amber-400"></i>
               <span>카카오톡으로 정산서 파일 보내기</span>
             </div>
-            <button type="button" id="btn-share-image" class="w-full py-3 px-4 bg-[#FEE500] hover:bg-amber-300 active:bg-amber-400 text-slate-900 font-extrabold text-sm rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+            <button type="button" id="btn-share-image" class="w-full py-3 px-4 bg-[#FEE500] hover:bg-amber-300 active:bg-amber-400 text-slate-900 font-normal text-sm rounded-xl shadow-sm transition flex items-center justify-center gap-2">
               <i class="fa-regular fa-image"></i>
               <span>이미지로 카톡 보내기 (추천)</span>
             </button>
-            <button type="button" id="btn-share-pdf" class="w-full py-3 px-4 bg-[#1E88E5] hover:bg-blue-600 active:bg-blue-700 text-white font-bold text-sm rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+            <button type="button" id="btn-share-pdf" class="w-full py-3 px-4 bg-[#1E88E5] hover:bg-blue-600 active:bg-blue-700 text-white font-normal text-sm rounded-xl shadow-sm transition flex items-center justify-center gap-2">
               <i class="fa-regular fa-file-pdf"></i>
               <span>PDF 파일로 카톡 보내기</span>
             </button>
@@ -802,20 +825,20 @@
 
           <!-- ② 읽기 전용 공유 링크 -->
           <div id="share-link-section" class="pt-3 border-t border-slate-100 space-y-2.5">
-            <div class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+            <div class="text-xs font-normal text-slate-700 flex items-center gap-1.5">
               <i class="fa-solid fa-link text-indigo-500"></i>
               <span>읽기 전용 공유 링크</span>
             </div>
             <p class="text-[11px] text-slate-500 leading-relaxed">
               선택한 범위의 내역만 볼 수 있는 전용 링크를 만듭니다. 받는 사람은 수정·삭제할 수 없습니다.
             </p>
-            <button type="button" id="btn-generate-share-link" class="w-full py-2.5 px-4 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-bold text-xs rounded-xl transition flex items-center justify-center gap-2">
+            <button type="button" id="btn-generate-share-link" class="w-full py-2.5 px-4 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-normal text-xs rounded-xl transition flex items-center justify-center gap-2">
               <i class="fa-regular fa-copy"></i>
               <span>읽기 전용 공유 링크 생성 · 복사</span>
             </button>
             <div id="share-link-result-wrap" class="hidden space-y-2">
               <input type="text" id="share-link-output" readonly class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-[11px] text-slate-600 focus:outline-none" />
-              <button type="button" id="btn-preview-share-link" class="w-full py-2 bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs rounded-xl transition flex items-center justify-center gap-1.5">
+              <button type="button" id="btn-preview-share-link" class="w-full py-2 bg-slate-800 hover:bg-slate-900 text-white font-normal text-xs rounded-xl transition flex items-center justify-center gap-1.5">
                 <i class="fa-solid fa-eye"></i>
                 <span>회원 화면 미리보기</span>
               </button>
@@ -831,12 +854,12 @@
     <div id="confirm-modal-overlay" class="hidden absolute inset-0 bg-black/55 z-[60] flex items-center justify-center p-5 animate-fade-in">
       <div class="w-full max-w-xs bg-white rounded-2xl shadow-2xl p-5 space-y-4 animate-slide-up">
         <div class="space-y-1.5">
-          <h3 id="confirm-modal-title" class="text-base font-extrabold text-slate-800">확인</h3>
+          <h3 id="confirm-modal-title" class="text-base font-normal text-slate-800">확인</h3>
           <p id="confirm-modal-message" class="text-xs text-slate-600 leading-relaxed whitespace-pre-line"></p>
         </div>
         <div class="flex gap-2">
-          <button type="button" id="btn-confirm-cancel" class="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition">취소</button>
-          <button type="button" id="btn-confirm-ok" class="flex-1 py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-xl transition">확인</button>
+          <button type="button" id="btn-confirm-cancel" class="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-normal text-xs rounded-xl transition">취소</button>
+          <button type="button" id="btn-confirm-ok" class="flex-1 py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-normal text-xs rounded-xl transition">확인</button>
         </div>
       </div>
     </div>
@@ -846,12 +869,12 @@
     <!-- =================================================================== -->
     <div id="rename-group-modal-overlay" class="hidden absolute inset-0 bg-black/55 z-[60] flex items-center justify-center p-5 animate-fade-in">
       <div class="w-full max-w-xs bg-white rounded-2xl shadow-2xl p-5 space-y-4 animate-slide-up">
-        <h3 class="text-base font-extrabold text-slate-800">모임 이름 변경</h3>
+        <h3 class="text-base font-normal text-slate-800">모임 이름 변경</h3>
         <input type="hidden" id="rename-group-id" value="" />
-        <input type="text" id="rename-group-input" placeholder="새 모임 이름 입력" autocomplete="off" class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1E88E5]/30" />
+        <input type="text" id="rename-group-input" placeholder="새 모임 이름 입력" autocomplete="off" class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-normal text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1E88E5]/30" />
         <div class="flex gap-2">
-          <button type="button" id="btn-rename-cancel" class="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition">취소</button>
-          <button type="button" id="btn-rename-save" class="flex-1 py-2.5 bg-[#1E88E5] hover:bg-blue-600 text-white font-bold text-xs rounded-xl transition">저장</button>
+          <button type="button" id="btn-rename-cancel" class="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-normal text-xs rounded-xl transition">취소</button>
+          <button type="button" id="btn-rename-save" class="flex-1 py-2.5 bg-[#1E88E5] hover:bg-blue-600 text-white font-normal text-xs rounded-xl transition">저장</button>
         </div>
       </div>
     </div>
@@ -865,14 +888,14 @@
           <i class="fa-solid fa-power-off text-xl"></i>
         </div>
         <div class="space-y-1.5">
-          <h3 class="text-base font-extrabold text-slate-800">어플이 종료됩니다</h3>
+          <h3 class="text-base font-normal text-slate-800">어플이 종료됩니다</h3>
           <p class="text-xs text-slate-500 leading-relaxed">
             종료 버튼을 누르거나 화면을 한 번 더 쓸면<br />어플이 종료됩니다.
           </p>
         </div>
         <div class="flex gap-2 pt-1">
-          <button type="button" id="btn-exit-app-cancel" class="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition">취소</button>
-          <button type="button" id="btn-exit-app-confirm" class="flex-1 py-2.5 bg-rose-600 hover:bg-rose-700 active:bg-rose-800 text-white font-bold text-xs rounded-xl shadow-sm transition">종료</button>
+          <button type="button" id="btn-exit-app-cancel" class="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-normal text-xs rounded-xl transition">취소</button>
+          <button type="button" id="btn-exit-app-confirm" class="flex-1 py-2.5 bg-rose-600 hover:bg-rose-700 active:bg-rose-800 text-white font-normal text-xs rounded-xl shadow-sm transition">종료</button>
         </div>
       </div>
     </div>
@@ -884,11 +907,11 @@
       <div class="w-14 h-14 rounded-2xl bg-white/10 text-slate-200 flex items-center justify-center mb-4">
         <i class="fa-solid fa-power-off text-2xl"></i>
       </div>
-      <h2 class="text-lg font-extrabold mb-1.5">어플이 종료되었습니다</h2>
+      <h2 class="text-lg font-normal mb-1.5">어플이 종료되었습니다</h2>
       <p class="text-xs text-slate-400 leading-relaxed mb-6">
         안전하게 종료되었습니다.<br />브라우저 탭을 닫거나 아래 버튼으로 다시 열 수 있습니다.
       </p>
-      <button type="button" id="btn-reopen-app" class="px-5 py-2.5 bg-[#1E88E5] hover:bg-blue-600 text-white font-bold text-xs rounded-xl shadow-md transition">
+      <button type="button" id="btn-reopen-app" class="px-5 py-2.5 bg-[#1E88E5] hover:bg-blue-600 text-white font-normal text-xs rounded-xl shadow-md transition">
         다시 열기
       </button>
     </div>
@@ -896,13 +919,13 @@
     <!-- =================================================================== -->
     <!-- 토스트 알림 -->
     <!-- =================================================================== -->
-    <div id="toast" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-[70] bg-slate-900/90 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg max-w-[90%] text-center whitespace-nowrap">
+    <div id="toast" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-[70] bg-slate-900/90 text-white text-xs font-normal px-4 py-2.5 rounded-full shadow-lg max-w-[90%] text-center whitespace-nowrap">
       알림 메시지
     </div>
 
     <!-- 왼쪽→오른쪽 스와이프 뒤로가기 시각적 인디케이터 -->
-    <div id="swipe-back-indicator" class="pointer-events-none fixed left-0 top-1/2 -translate-y-1/2 -translate-x-full z-[65] w-10 h-10 rounded-r-full bg-slate-800/80 text-white shadow-lg flex items-center justify-center opacity-0 transition-colors duration-150">
-      <i class="fa-solid fa-chevron-left text-sm"></i>
+    <div id="swipe-back-indicator" class="pointer-events-none fixed left-0 top-1/2 -translate-y-1/2 -translate-x-full z-[75] w-10 h-10 rounded-r-full bg-slate-800/80 text-white shadow-lg flex items-center justify-center opacity-0 transition-colors duration-150">
+      <i id="swipe-back-icon" class="fa-solid fa-chevron-left text-sm"></i>
     </div>
   </div>
 
@@ -1036,8 +1059,8 @@
       const okBtn = document.getElementById("btn-confirm-ok");
       okBtn.textContent = okText;
       okBtn.className = isDanger
-        ? "flex-1 py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-xl transition"
-        : "flex-1 py-2.5 bg-[#1E88E5] hover:bg-blue-600 text-white font-bold text-xs rounded-xl transition";
+        ? "flex-1 py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-normal text-xs rounded-xl transition"
+        : "flex-1 py-2.5 bg-[#1E88E5] hover:bg-blue-600 text-white font-normal text-xs rounded-xl transition";
       confirmCallback = onConfirm;
       document.getElementById("confirm-modal-overlay").classList.remove("hidden");
     }
@@ -1213,6 +1236,8 @@
         mainContent.classList.add("hidden");
         bottomActionBar.classList.add("hidden");
         emptyView.classList.remove("hidden");
+        document.getElementById("btn-toggle-search").classList.add("hidden");
+        document.getElementById("header-search-bar").classList.add("hidden");
         document.getElementById("btn-open-share-header").classList.add("hidden");
         renderDrawer();
         renderGroupDropdown();
@@ -1221,7 +1246,9 @@
 
       emptyView.classList.add("hidden");
       mainContent.classList.remove("hidden");
+      document.getElementById("btn-toggle-search").classList.remove("hidden");
       document.getElementById("btn-open-share-header").classList.remove("hidden");
+      updateSearchIconState();
       if (!isReadOnlyMode) {
         bottomActionBar.classList.remove("hidden");
       }
@@ -1251,9 +1278,9 @@
       document.querySelectorAll(".filter-type-btn").forEach(btn => {
         const type = btn.getAttribute("data-filter-type");
         if (type === filterType) {
-          btn.className = "filter-type-btn px-3 py-1.5 rounded-lg text-xs font-bold transition bg-white text-slate-800 shadow-sm";
+          btn.className = "filter-type-btn px-2.5 py-1 rounded-lg text-[11px] font-normal transition bg-white text-slate-800 shadow-sm";
         } else {
-          btn.className = "filter-type-btn px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-500 hover:text-slate-700";
+          btn.className = "filter-type-btn px-2.5 py-1 rounded-lg text-[11px] font-normal transition text-slate-500 hover:text-slate-700";
         }
       });
     }
@@ -1286,7 +1313,7 @@
         container.innerHTML = `
           <div class="py-14 text-center text-slate-400">
             <i class="fa-regular fa-rectangle-list text-3xl mb-2.5 opacity-50"></i>
-            <p class="text-xs font-semibold">표시할 입출금 내역이 없습니다.</p>
+            <p class="text-xs font-normal">표시할 입출금 내역이 없습니다.</p>
             ${!isReadOnlyMode ? '<p class="text-[11px] mt-1">아래 입금·지출 버튼으로 첫 내역을 기록해 보세요.</p>' : ''}
           </div>
         `;
@@ -1303,21 +1330,23 @@
         const evName = tx.eventId ? eventMap.get(tx.eventId) : "";
 
         return `
-          <div data-tx-id="${escapeHtml(tx.id)}" class="tx-item bg-white rounded-2xl p-3.5 border border-slate-200/70 shadow-sm ${!isReadOnlyMode ? 'hover:border-blue-300 active:scale-[0.99] cursor-pointer' : ''} transition">
-            <div class="flex items-start justify-between gap-2">
-              <div class="min-w-0 flex-1">
-                <div class="flex items-center gap-1.5 flex-wrap mb-1">
-                  <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md ${badgeBg}">${isIncome ? '입금' : '지출'}</span>
-                  ${tx.memberName ? `<span class="text-[11px] font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded-md">${escapeHtml(tx.memberName)}</span>` : ''}
-                  ${evName ? `<span class="text-[10px] font-semibold text-amber-700 bg-amber-50 border border-amber-100 px-1.5 py-0.5 rounded-md truncate max-w-[130px]">${escapeHtml(evName)}</span>` : ''}
-                </div>
-                <div class="text-sm font-bold text-slate-800 truncate">${escapeHtml(tx.description)}</div>
-                ${tx.memo ? `<div class="mt-1 text-[11px] text-slate-500 flex items-start gap-1"><i class="fa-regular fa-note-sticky text-[10px] mt-0.5 text-slate-400 shrink-0"></i><span class="break-words line-clamp-2">${escapeHtml(tx.memo)}</span></div>` : ''}
+          <div data-tx-id="${escapeHtml(tx.id)}" class="tx-item bg-white rounded-xl px-3 py-2 border border-slate-200/70 shadow-sm ${!isReadOnlyMode ? 'hover:border-blue-300 active:scale-[0.99] cursor-pointer' : ''} transition">
+            <!-- 1행: 구분 뱃지 + 내역 / 금액 -->
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5 min-w-0 flex-1">
+                <span class="text-[10px] font-normal px-1.5 py-0.5 rounded ${badgeBg} shrink-0 leading-none">${isIncome ? '입금' : '지출'}</span>
+                <span class="text-[13px] font-normal text-slate-800 truncate">${escapeHtml(tx.description)}</span>
               </div>
-              <div class="text-right shrink-0">
-                <div class="text-sm sm:text-base font-extrabold ${colorCls}">${sign}${formatWon(tx.amount)}</div>
-                <div class="text-[10px] text-slate-400 mt-0.5">${escapeHtml(formatDateShort(tx.date))}</div>
+              <div class="text-[13px] font-normal ${colorCls} tabular-nums tracking-tight shrink-0">${sign}${formatWon(tx.amount)}</div>
+            </div>
+            <!-- 2행: 회원명 · 이벤트 · 메모 / 일시 -->
+            <div class="mt-1 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1 min-w-0 flex-1 overflow-hidden">
+                ${tx.memberName ? `<span class="text-[10px] font-normal text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded shrink-0 leading-none">${escapeHtml(tx.memberName)}</span>` : ''}
+                ${evName ? `<span class="text-[10px] font-normal text-amber-700 bg-amber-50 border border-amber-100/80 px-1.5 py-0.5 rounded truncate max-w-[96px] leading-none">${escapeHtml(evName)}</span>` : ''}
+                ${tx.memo ? `<span class="text-[10px] text-slate-400 truncate flex items-center gap-0.5"><i class="fa-regular fa-note-sticky text-[9px] shrink-0"></i><span class="truncate">${escapeHtml(tx.memo)}</span></span>` : ''}
               </div>
+              <div class="text-[10px] text-slate-400 tabular-nums shrink-0 leading-none">${escapeHtml(formatDateShort(tx.date))}</div>
             </div>
           </div>
         `;
@@ -1358,9 +1387,9 @@
             <button type="button" data-select-group="${escapeHtml(g.id)}" class="flex-1 min-w-0 text-left">
               <div class="flex items-center gap-1.5">
                 <span class="w-2 h-2 rounded-full shrink-0 ${isCurrent ? 'bg-[#1E88E5]' : 'bg-slate-300'}"></span>
-                <span class="text-sm font-bold truncate ${isCurrent ? 'text-[#1E88E5]' : 'text-slate-800'}">${escapeHtml(g.name)}</span>
+                <span class="text-sm font-normal truncate ${isCurrent ? 'text-[#1E88E5]' : 'text-slate-800'}">${escapeHtml(g.name)}</span>
               </div>
-              <div class="pl-3.5 text-[11px] font-semibold ${totals.balance < 0 ? 'text-rose-500' : 'text-slate-500'}">
+              <div class="pl-3.5 text-[11px] font-normal ${totals.balance < 0 ? 'text-rose-500' : 'text-slate-500'}">
                 잔액 ${formatWon(totals.balance)}
               </div>
             </button>
@@ -1385,9 +1414,7 @@
             appState.currentGroupId = gid;
             filterType = "all";
             filterEventId = "all";
-            filterSearch = "";
-            document.getElementById("filter-search-input").value = "";
-            document.getElementById("btn-clear-search").classList.add("hidden");
+            resetSearchState();
             saveState();
             renderAll();
           } else {
@@ -1465,9 +1492,9 @@
           <button type="button" data-dropdown-group="${escapeHtml(g.id)}" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-left transition ${isCurrent ? 'bg-blue-50 text-[#1E88E5]' : 'hover:bg-slate-50 text-slate-700'}">
             <div class="flex items-center gap-2 min-w-0">
               <i class="fa-solid ${isCurrent ? 'fa-circle-check text-[#1E88E5]' : 'fa-circle text-[6px] text-slate-300'} shrink-0"></i>
-              <span class="text-sm font-bold truncate">${escapeHtml(g.name)}</span>
+              <span class="text-sm font-normal truncate">${escapeHtml(g.name)}</span>
             </div>
-            <span class="text-xs font-extrabold shrink-0 ml-2 ${isCurrent ? 'text-[#1E88E5]' : 'text-slate-600'}">${formatWon(totals.balance)}</span>
+            <span class="text-xs font-normal shrink-0 ml-2 ${isCurrent ? 'text-[#1E88E5]' : 'text-slate-600'}">${formatWon(totals.balance)}</span>
           </button>
         `;
       }).join("");
@@ -1478,9 +1505,7 @@
           appState.currentGroupId = gid;
           filterType = "all";
           filterEventId = "all";
-          filterSearch = "";
-          document.getElementById("filter-search-input").value = "";
-          document.getElementById("btn-clear-search").classList.add("hidden");
+          resetSearchState();
           saveState();
           closeGroupDropdown();
           renderAll();
@@ -1489,8 +1514,62 @@
     }
 
     // =========================================================================
-    // 5. 드롭다운 & 서랍 열기/닫기
+    // 5. 드롭다운 & 서랍 & 검색 바 열기/닫기
     // =========================================================================
+    function updateSearchIconState() {
+      const btn = document.getElementById("btn-toggle-search");
+      const bar = document.getElementById("header-search-bar");
+      if (!btn || !bar) return;
+      const isActive = !bar.classList.contains("hidden") || filterSearch.trim().length > 0;
+      btn.className = isActive
+        ? "w-9 h-9 rounded-xl bg-blue-50 text-[#1E88E5] flex items-center justify-center transition"
+        : "w-9 h-9 rounded-xl hover:bg-slate-100 active:bg-slate-200 flex items-center justify-center text-slate-600 transition";
+    }
+
+    function openSearchBar() {
+      if (!getActiveGroup()) return;
+      closeGroupDropdown();
+      const bar = document.getElementById("header-search-bar");
+      const input = document.getElementById("filter-search-input");
+      bar.classList.remove("hidden");
+      updateSearchIconState();
+      if (input) input.focus();
+    }
+
+    function closeSearchBar(clearFilter = true) {
+      blurActiveInput();
+      const bar = document.getElementById("header-search-bar");
+      if (bar) bar.classList.add("hidden");
+      if (clearFilter) {
+        resetSearchState();
+        const group = getActiveGroup();
+        if (group) renderSummaryAndTransactions(group);
+      } else {
+        updateSearchIconState();
+      }
+    }
+
+    function resetSearchState() {
+      filterSearch = "";
+      const input = document.getElementById("filter-search-input");
+      const clearBtn = document.getElementById("btn-clear-search");
+      const bar = document.getElementById("header-search-bar");
+      if (input) input.value = "";
+      if (clearBtn) clearBtn.classList.add("hidden");
+      if (bar) bar.classList.add("hidden");
+      updateSearchIconState();
+    }
+
+    function toggleSearchBar() {
+      const bar = document.getElementById("header-search-bar");
+      if (!bar) return;
+      if (bar.classList.contains("hidden")) {
+        openSearchBar();
+      } else {
+        closeSearchBar(filterSearch.trim() === "");
+      }
+    }
+
     function openDrawer() {
       if (isReadOnlyMode) return;
       blurActiveInput();
@@ -1530,15 +1609,23 @@
       const incBtn = document.getElementById("tx-tab-income");
       const expBtn = document.getElementById("tx-tab-expense");
       const memWrap = document.getElementById("tx-member-wrap");
+      const descInput = document.getElementById("tx-description");
+      const isNewTx = !document.getElementById("tx-edit-id").value;
 
       if (currentTxTab === "income") {
-        incBtn.className = "py-2 rounded-lg text-sm font-bold transition bg-[#E53935] text-white shadow-sm";
-        expBtn.className = "py-2 rounded-lg text-sm font-bold transition text-slate-500 hover:text-slate-700";
+        incBtn.className = "py-2 rounded-lg text-sm font-normal transition bg-rose-100 text-rose-700 border border-rose-200/80 shadow-sm";
+        expBtn.className = "py-2 rounded-lg text-sm font-normal transition text-slate-500 hover:text-slate-700";
         memWrap.classList.remove("hidden");
+        if (isNewTx && descInput && !descInput.value.trim()) {
+          descInput.value = "회비 납입";
+        }
       } else {
-        incBtn.className = "py-2 rounded-lg text-sm font-bold transition text-slate-500 hover:text-slate-700";
-        expBtn.className = "py-2 rounded-lg text-sm font-bold transition bg-[#1E88E5] text-white shadow-sm";
+        incBtn.className = "py-2 rounded-lg text-sm font-normal transition text-slate-500 hover:text-slate-700";
+        expBtn.className = "py-2 rounded-lg text-sm font-normal transition bg-sky-100 text-sky-700 border border-sky-200/80 shadow-sm";
         memWrap.classList.add("hidden");
+        if (isNewTx && descInput && descInput.value.trim() === "회비 납입") {
+          descInput.value = "";
+        }
       }
     }
 
@@ -1581,9 +1668,9 @@
       } else {
         titleEl.textContent = defaultType === "expense" ? "지출 입력" : "입금 입력";
         document.getElementById("tx-edit-id").value = "";
-        setTxTab(defaultType);
         document.getElementById("tx-amount").value = "";
-        document.getElementById("tx-description").value = "";
+        document.getElementById("tx-description").value = defaultType === "income" ? "회비 납입" : "";
+        setTxTab(defaultType);
         memSelect.value = "";
         document.getElementById("tx-member-custom").value = "";
         evSelect.value = (filterEventId !== "all" && filterEventId !== "none") ? filterEventId : "";
@@ -1607,7 +1694,7 @@
 
       const editId = document.getElementById("tx-edit-id").value;
       const amount = Math.abs(parseInt(document.getElementById("tx-amount").value, 10) || 0);
-      const description = document.getElementById("tx-description").value.trim();
+      let description = document.getElementById("tx-description").value.trim();
       const eventId = document.getElementById("tx-event-select").value;
       const date = document.getElementById("tx-date").value || getNowLocalISO();
       const memo = document.getElementById("tx-memo").value.trim();
@@ -1624,8 +1711,7 @@
         return;
       }
       if (!description) {
-        showToast("내역을 입력해 주세요.");
-        return;
+        description = currentTxTab === "income" ? "회비 납입" : "지출";
       }
 
       if (editId) {
@@ -1710,8 +1796,8 @@
       listEl.innerHTML = members.map((m, idx) => `
         <div class="flex items-center justify-between px-3.5 py-2.5 bg-slate-50 rounded-xl border border-slate-100">
           <div class="flex items-center gap-2.5 min-w-0">
-            <span class="w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 text-[11px] font-bold flex items-center justify-center shrink-0">${idx + 1}</span>
-            <span class="text-sm font-semibold text-slate-800 truncate">${escapeHtml(m.name)}</span>
+            <span class="w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 text-[11px] font-normal flex items-center justify-center shrink-0">${idx + 1}</span>
+            <span class="text-sm font-normal text-slate-800 truncate">${escapeHtml(m.name)}</span>
           </div>
           <button type="button" data-del-member="${escapeHtml(m.id)}" class="w-7 h-7 rounded-lg hover:bg-rose-50 text-slate-400 hover:text-rose-600 flex items-center justify-center transition">
             <i class="fa-solid fa-trash-can text-xs"></i>
@@ -1761,7 +1847,7 @@
         return `
           <div class="flex items-center justify-between px-3.5 py-2.5 bg-slate-50 rounded-xl border border-slate-100">
             <div class="min-w-0">
-              <div class="text-sm font-semibold text-slate-800 truncate">${escapeHtml(ev.name)}</div>
+              <div class="text-sm font-normal text-slate-800 truncate">${escapeHtml(ev.name)}</div>
               <div class="text-[11px] text-slate-400">연결된 내역 ${count}건</div>
             </div>
             <button type="button" data-del-event="${escapeHtml(ev.id)}" class="w-7 h-7 rounded-lg hover:bg-rose-50 text-slate-400 hover:text-rose-600 flex items-center justify-center transition">
@@ -1840,7 +1926,7 @@
         return;
       }
       wrap.innerHTML = tempNewGroupMembers.map((name, idx) => `
-        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 text-[#1E88E5] rounded-full text-xs font-bold">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 text-[#1E88E5] rounded-full text-xs font-normal">
           <span>${escapeHtml(name)}</span>
           <button type="button" data-rm-temp-mem="${idx}" class="hover:text-rose-600"><i class="fa-solid fa-xmark"></i></button>
         </span>
@@ -1965,13 +2051,13 @@
               <input type="checkbox" data-smart-idx="${idx}" ${item.checked ? "checked" : ""} class="w-4 h-4 accent-[#1E88E5] shrink-0" />
               <div class="min-w-0">
                 <div class="flex items-center gap-1.5">
-                  <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${isIncome ? 'bg-rose-100 text-[#E53935]' : 'bg-blue-100 text-[#1E88E5]'}">${isIncome ? '입금' : '지출'}</span>
-                  ${item.memberName ? `<span class="text-xs font-bold text-slate-700">${escapeHtml(item.memberName)}</span>` : ''}
+                  <span class="text-[10px] font-normal px-1.5 py-0.5 rounded ${isIncome ? 'bg-rose-100 text-[#E53935]' : 'bg-blue-100 text-[#1E88E5]'}">${isIncome ? '입금' : '지출'}</span>
+                  ${item.memberName ? `<span class="text-xs font-normal text-slate-700">${escapeHtml(item.memberName)}</span>` : ''}
                 </div>
                 <div class="text-xs text-slate-600 truncate mt-0.5">${escapeHtml(item.description)}</div>
               </div>
             </div>
-            <span class="text-xs font-extrabold shrink-0 ${isIncome ? 'text-[#E53935]' : 'text-[#1E88E5]'}">${isIncome ? '+' : '-'}${formatWon(item.amount)}</span>
+            <span class="text-xs font-normal shrink-0 ${isIncome ? 'text-[#E53935]' : 'text-[#1E88E5]'}">${isIncome ? '+' : '-'}${formatWon(item.amount)}</span>
           </label>
         `;
       }).join("");
@@ -2179,13 +2265,13 @@
             return `
               <tr style="border-bottom:1px solid #e2e8f0;">
                 <td style="padding:10px 8px;font-size:12px;color:#64748b;white-space:nowrap;">${escapeHtml(formatDateShort(tx.date))}</td>
-                <td style="padding:10px 8px;font-size:12px;font-weight:700;color:${isIncome ? '#E53935' : '#1E88E5'};white-space:nowrap;">${isIncome ? '입금' : '지출'}</td>
+                <td style="padding:10px 8px;font-size:12px;font-weight:400;color:${isIncome ? '#E53935' : '#1E88E5'};white-space:nowrap;">${isIncome ? '입금' : '지출'}</td>
                 <td style="padding:10px 8px;font-size:13px;color:#1e293b;">
-                  <div style="font-weight:700;">${escapeHtml(tx.description)}</div>
+                  <div style="font-weight:400;">${escapeHtml(tx.description)}</div>
                   ${subInfo ? `<div style="font-size:11px;color:#64748b;margin-top:2px;">${escapeHtml(subInfo)}</div>` : ''}
                   ${tx.memo ? `<div style="font-size:11px;color:#475569;margin-top:3px;background:#f8fafc;padding:3px 6px;border-radius:4px;">메모: ${escapeHtml(tx.memo)}</div>` : ''}
                 </td>
-                <td style="padding:10px 8px;font-size:13px;font-weight:800;text-align:right;white-space:nowrap;color:${isIncome ? '#E53935' : '#1E88E5'};">
+                <td style="padding:10px 8px;font-size:13px;font-weight:400;text-align:right;white-space:nowrap;color:${isIncome ? '#E53935' : '#1E88E5'};">
                   ${isIncome ? '+' : '-'}${formatWon(tx.amount)}
                 </td>
               </tr>
@@ -2195,8 +2281,8 @@
       const notesHtml = includeNotes && (group.rules || group.memo)
         ? `
           <div style="margin-top:24px;padding:16px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;">
-            ${group.rules ? `<div style="margin-bottom:${group.memo ? '12px' : '0'};"><div style="font-size:12px;font-weight:800;color:#475569;margin-bottom:4px;">[모임 규칙]</div><div style="font-size:12px;color:#334155;white-space:pre-line;line-height:1.6;">${escapeHtml(group.rules)}</div></div>` : ''}
-            ${group.memo ? `<div><div style="font-size:12px;font-weight:800;color:#475569;margin-bottom:4px;">[메모 · 공지]</div><div style="font-size:12px;color:#334155;white-space:pre-line;line-height:1.6;">${escapeHtml(group.memo)}</div></div>` : ''}
+            ${group.rules ? `<div style="margin-bottom:${group.memo ? '12px' : '0'};"><div style="font-size:12px;font-weight:400;color:#475569;margin-bottom:4px;">[모임 규칙]</div><div style="font-size:12px;color:#334155;white-space:pre-line;line-height:1.6;">${escapeHtml(group.rules)}</div></div>` : ''}
+            ${group.memo ? `<div><div style="font-size:12px;font-weight:400;color:#475569;margin-bottom:4px;">[메모 · 공지]</div><div style="font-size:12px;color:#334155;white-space:pre-line;line-height:1.6;">${escapeHtml(group.memo)}</div></div>` : ''}
           </div>
         `
         : "";
@@ -2204,8 +2290,8 @@
       return `
         <div style="border-bottom:3px solid #1E88E5;padding-bottom:14px;margin-bottom:20px;display:flex;justify-content:space-between;align-items:flex-end;">
           <div>
-            <div style="font-size:12px;font-weight:700;color:#1E88E5;margin-bottom:4px;">모임 회비 정산서</div>
-            <div style="font-size:24px;font-weight:800;color:#0f172a;">${escapeHtml(group.name)}</div>
+            <div style="font-size:12px;font-weight:400;color:#1E88E5;margin-bottom:4px;">모임 회비 정산서</div>
+            <div style="font-size:24px;font-weight:400;color:#0f172a;">${escapeHtml(group.name)}</div>
             <div style="font-size:13px;color:#64748b;margin-top:4px;">정산 범위: ${escapeHtml(scopeLabel)} (총 ${txs.length}건)</div>
           </div>
           <div style="text-align:right;font-size:11px;color:#64748b;">
@@ -2216,25 +2302,25 @@
         <div style="display:flex;gap:12px;margin-bottom:22px;">
           <div style="flex:1;background:#fff1f2;border:1px solid #fecdd3;border-radius:12px;padding:14px;text-align:center;">
             <div style="font-size:12px;color:#64748b;margin-bottom:4px;">총입금</div>
-            <div style="font-size:18px;font-weight:800;color:#E53935;">${formatWon(totals.income)}</div>
+            <div style="font-size:18px;font-weight:400;color:#E53935;">${formatWon(totals.income)}</div>
           </div>
           <div style="flex:1;background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;padding:14px;text-align:center;">
             <div style="font-size:12px;color:#64748b;margin-bottom:4px;">총지출</div>
-            <div style="font-size:18px;font-weight:800;color:#1E88E5;">${formatWon(totals.expense)}</div>
+            <div style="font-size:18px;font-weight:400;color:#1E88E5;">${formatWon(totals.expense)}</div>
           </div>
           <div style="flex:1;background:#f1f5f9;border:1px solid #cbd5e1;border-radius:12px;padding:14px;text-align:center;">
             <div style="font-size:12px;color:#475569;margin-bottom:4px;">잔액</div>
-            <div style="font-size:18px;font-weight:800;color:#0f172a;">${formatWon(totals.balance)}</div>
+            <div style="font-size:18px;font-weight:400;color:#0f172a;">${formatWon(totals.balance)}</div>
           </div>
         </div>
 
         <table style="width:100%;border-collapse:collapse;">
           <thead>
             <tr style="background:#f1f5f9;border-top:2px solid #cbd5e1;border-bottom:1px solid #cbd5e1;">
-              <th style="padding:10px 8px;text-align:left;font-size:12px;color:#475569;">일시</th>
-              <th style="padding:10px 8px;text-align:left;font-size:12px;color:#475569;">구분</th>
-              <th style="padding:10px 8px;text-align:left;font-size:12px;color:#475569;">내역 / 회원 / 메모</th>
-              <th style="padding:10px 8px;text-align:right;font-size:12px;color:#475569;">금액</th>
+              <th style="padding:10px 8px;text-align:left;font-size:12px;font-weight:400;color:#475569;">일시</th>
+              <th style="padding:10px 8px;text-align:left;font-size:12px;font-weight:400;color:#475569;">구분</th>
+              <th style="padding:10px 8px;text-align:left;font-size:12px;font-weight:400;color:#475569;">내역 / 회원 / 메모</th>
+              <th style="padding:10px 8px;text-align:right;font-size:12px;font-weight:400;color:#475569;">금액</th>
             </tr>
           </thead>
           <tbody>
@@ -2391,7 +2477,7 @@
       } catch (e) {}
       filterType = "all";
       filterEventId = "all";
-      filterSearch = "";
+      resetSearchState();
       renderAll();
       showToast("내 장부로 돌아왔습니다.");
     }
@@ -2416,6 +2502,8 @@
       document.getElementById("btn-open-share-drawer").onclick = openShareModal;
       document.getElementById("btn-open-settings").onclick = openSettingsModal;
       document.getElementById("btn-exit-readonly").onclick = exitReadOnlyMode;
+      document.getElementById("btn-toggle-search").onclick = toggleSearchBar;
+      document.getElementById("btn-close-search-bar").onclick = () => closeSearchBar(true);
 
       // 하단 입금 / 지출 / 스마트 버튼
       document.getElementById("btn-open-income-modal").onclick = () => openTxModal("income");
@@ -2440,6 +2528,7 @@
       searchInput.addEventListener("input", (e) => {
         filterSearch = e.target.value;
         clearSearchBtn.classList.toggle("hidden", !filterSearch);
+        updateSearchIconState();
         const group = getActiveGroup();
         if (group) renderSummaryAndTransactions(group);
       });
@@ -2447,8 +2536,10 @@
         filterSearch = "";
         searchInput.value = "";
         clearSearchBtn.classList.add("hidden");
+        updateSearchIconState();
         const group = getActiveGroup();
         if (group) renderSummaryAndTransactions(group);
+        searchInput.focus();
       });
 
       // 입출금 모달
@@ -2569,7 +2660,7 @@
         appState.currentGroupId = newGroup.id;
         filterType = "all";
         filterEventId = "all";
-        filterSearch = "";
+        resetSearchState();
         saveState();
         closeNewGroupModal();
         renderAll();
@@ -2651,7 +2742,7 @@
             appState = { currentGroupId: null, groups: [] };
             filterType = "all";
             filterEventId = "all";
-            filterSearch = "";
+            resetSearchState();
             saveState();
             closeSettingsModal();
             closeDrawer();
@@ -2835,6 +2926,10 @@
         closeGroupDropdown();
         return true;
       }
+      if (isElVisible("header-search-bar")) {
+        closeSearchBar(true);
+        return true;
+      }
       if (isReadOnlyMode) {
         exitReadOnlyMode();
         return true;
@@ -2869,6 +2964,24 @@
       return !isElVisible("app-closed-screen");
     }
 
+    function isAtFirstScreen() {
+      const hasAnyModal =
+        isElVisible("confirm-modal-overlay") ||
+        isElVisible("rename-group-modal-overlay") ||
+        isElVisible("tx-modal-overlay") ||
+        isElVisible("member-modal-overlay") ||
+        isElVisible("event-modal-overlay") ||
+        isElVisible("notes-modal-overlay") ||
+        isElVisible("new-group-modal-overlay") ||
+        isElVisible("smart-modal-overlay") ||
+        isElVisible("settings-modal-overlay") ||
+        isElVisible("share-modal-overlay") ||
+        isElVisible("group-dropdown-overlay") ||
+        isElVisible("header-search-bar");
+      if (hasAnyModal || isReadOnlyMode) return false;
+      return isElVisible("drawer-overlay") || appState.groups.length === 0;
+    }
+
     // =========================================================================
     // 15-1. 스마트폰 시스템 뒤로가기 제스처(엣지 스와이프 / 뒤로가기 버튼) 연동
     // =========================================================================
@@ -2889,14 +3002,16 @@
         ensureHistoryGuard();
       } catch (e) {}
 
-      // 사용자가 화면을 터치·클릭해 조작할 때마다 시스템 뒤로가기 가드 유지
+      // 사용자 첫 터치/클릭 시 브라우저의 히스토리 정책에 막히지 않도록 가드 활성화
       const shell = document.getElementById("app-shell");
       if (shell) {
-        shell.addEventListener("click", () => {
+        const activateGuard = () => {
           if (!isElVisible("exit-app-modal-overlay")) {
             ensureHistoryGuard();
           }
-        }, { capture: true });
+        };
+        shell.addEventListener("touchstart", activateGuard, { capture: true, passive: true });
+        shell.addEventListener("click", activateGuard, { capture: true });
       }
 
       // 스마트폰 왼쪽 끝 스와이프 / 뒤로가기 버튼 시 앱 내 화면 이동 및 종료 팝업 연동
@@ -2922,38 +3037,41 @@
     function setupSwipeNavigation() {
       const shell = document.getElementById("app-shell");
       const indicator = document.getElementById("swipe-back-indicator");
+      const indicatorIcon = document.getElementById("swipe-back-icon");
       if (!shell || !indicator) return;
 
-      const SWIPE_THRESHOLD = 65;
+      const SWIPE_THRESHOLD = 50;
       let startX = 0;
       let startY = 0;
       let isTracking = false;
       let isHorizontal = false;
       let allowBack = false;
       let allowDrawerClose = false;
+      let willShowExit = false;
 
       function resetIndicator() {
         indicator.style.transform = "translate(-100%, -50%)";
         indicator.style.opacity = "0";
-        indicator.classList.remove("bg-[#1E88E5]");
+        indicator.classList.remove("bg-[#1E88E5]", "bg-rose-600");
         indicator.classList.add("bg-slate-800/80");
+        if (indicatorIcon) {
+          indicatorIcon.className = "fa-solid fa-chevron-left text-sm";
+        }
       }
 
-      shell.addEventListener("touchstart", (e) => {
-        if (e.touches.length !== 1) return;
-        const target = e.target;
+      function beginTrack(clientX, clientY, target) {
         // 현재 편집(포커스) 중인 입력란 내부 드래그 시에는 스와이프 무시
         const inputEl = target && target.closest ? target.closest("input, textarea, select") : null;
         if (inputEl && document.activeElement === inputEl) {
           isTracking = false;
           return;
         }
-        const touch = e.touches[0];
-        startX = touch.clientX;
-        startY = touch.clientY;
+        startX = clientX;
+        startY = clientY;
         isTracking = true;
         isHorizontal = false;
         allowBack = canSwipeBack();
+        willShowExit = isAtFirstScreen() || isElVisible("exit-app-modal-overlay");
         allowDrawerClose =
           isElVisible("drawer-overlay") &&
           !isElVisible("confirm-modal-overlay") &&
@@ -2965,18 +3083,17 @@
           !isElVisible("new-group-modal-overlay") &&
           !isElVisible("share-modal-overlay") &&
           !isElVisible("settings-modal-overlay");
-      }, { passive: true });
+      }
 
-      shell.addEventListener("touchmove", (e) => {
-        if (!isTracking || e.touches.length !== 1) return;
-        const touch = e.touches[0];
-        const dx = touch.clientX - startX;
-        const dy = touch.clientY - startY;
+      function moveTrack(clientX, clientY) {
+        if (!isTracking) return;
+        const dx = clientX - startX;
+        const dy = clientY - startY;
 
         if (!isHorizontal) {
-          if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.35) {
+          if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.1) {
             isHorizontal = true;
-          } else if (Math.abs(dy) > 12) {
+          } else if (Math.abs(dy) > 28 && Math.abs(dy) > Math.abs(dx) * 1.5) {
             isTracking = false;
             resetIndicator();
             return;
@@ -2988,31 +3105,57 @@
           const offset = -100 + progress * 100;
           indicator.style.transform = `translate(${offset}%, -50%)`;
           indicator.style.opacity = String(0.25 + progress * 0.75);
+
+          if (indicatorIcon) {
+            indicatorIcon.className = willShowExit
+              ? "fa-solid fa-power-off text-sm"
+              : "fa-solid fa-chevron-left text-sm";
+          }
+
+          indicator.classList.remove("bg-slate-800/80", "bg-[#1E88E5]", "bg-rose-600");
           if (dx >= SWIPE_THRESHOLD) {
-            indicator.classList.remove("bg-slate-800/80");
-            indicator.classList.add("bg-[#1E88E5]");
+            indicator.classList.add(willShowExit ? "bg-rose-600" : "bg-[#1E88E5]");
           } else {
-            indicator.classList.remove("bg-[#1E88E5]");
             indicator.classList.add("bg-slate-800/80");
           }
         }
-      }, { passive: true });
+      }
 
-      shell.addEventListener("touchend", (e) => {
+      function endTrack(clientX, clientY) {
         if (!isTracking) return;
-        const touch = e.changedTouches && e.changedTouches[0];
-        if (touch && isHorizontal) {
-          const dx = touch.clientX - startX;
-          const dy = touch.clientY - startY;
-          if (dx >= SWIPE_THRESHOLD && Math.abs(dx) > Math.abs(dy) * 1.35 && allowBack) {
+        if (isHorizontal) {
+          const dx = clientX - startX;
+          const dy = clientY - startY;
+          if (dx >= SWIPE_THRESHOLD && Math.abs(dx) > Math.abs(dy) * 1.05 && allowBack) {
             handleBackAction();
-          } else if (dx <= -SWIPE_THRESHOLD && Math.abs(dx) > Math.abs(dy) * 1.35 && allowDrawerClose) {
+          } else if (dx <= -SWIPE_THRESHOLD && Math.abs(dx) > Math.abs(dy) * 1.05 && allowDrawerClose) {
             closeDrawer();
           }
         }
         isTracking = false;
         isHorizontal = false;
         resetIndicator();
+      }
+
+      // 모바일 터치 스와이프
+      shell.addEventListener("touchstart", (e) => {
+        if (e.touches.length !== 1) return;
+        beginTrack(e.touches[0].clientX, e.touches[0].clientY, e.target);
+      }, { passive: true });
+
+      shell.addEventListener("touchmove", (e) => {
+        if (!isTracking || e.touches.length !== 1) return;
+        moveTrack(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: true });
+
+      shell.addEventListener("touchend", (e) => {
+        const touch = e.changedTouches && e.changedTouches[0];
+        if (touch) endTrack(touch.clientX, touch.clientY);
+        else {
+          isTracking = false;
+          isHorizontal = false;
+          resetIndicator();
+        }
       }, { passive: true });
 
       shell.addEventListener("touchcancel", () => {
@@ -3020,6 +3163,20 @@
         isHorizontal = false;
         resetIndicator();
       }, { passive: true });
+
+      // PC 미리보기 테스트용 마우스 드래그 스와이프 지원
+      shell.addEventListener("mousedown", (e) => {
+        if (e.button !== 0) return;
+        beginTrack(e.clientX, e.clientY, e.target);
+      });
+      window.addEventListener("mousemove", (e) => {
+        if (!isTracking) return;
+        moveTrack(e.clientX, e.clientY);
+      });
+      window.addEventListener("mouseup", (e) => {
+        if (!isTracking) return;
+        endTrack(e.clientX, e.clientY);
+      });
     }
 
     function initApp() {
