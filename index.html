@@ -1,8 +1,8 @@
-!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>모임 회비관리 장부</title>
 
   <!-- 앱 아이콘 및 모바일 홈 화면(PWA) 설정 -->
@@ -63,6 +63,7 @@
     #app-shell {
       touch-action: pan-y;
       overscroll-behavior-y: contain;
+      -webkit-overflow-scrolling: touch;
     }
     #tx-list-container {
       overscroll-behavior-y: auto;
@@ -118,7 +119,7 @@
         background-color: #1e293b !important;
       }
 
-      #app-shell section.shrink-0 .bg-slate-100\/90,
+      #app-shell section.sticky .bg-slate-100\/90,
       #app-shell .tx-item .bg-slate-100,
       #app-shell #member-list .bg-slate-50,
       #app-shell #event-list .bg-slate-50,
@@ -202,8 +203,12 @@
         color: #fcd34d !important;
       }
 
+      #app-shell .bg-emerald-50,
       #app-shell .bg-emerald-100 {
         background-color: rgba(16, 185, 129, 0.2) !important;
+      }
+      #app-shell .border-emerald-200\/80 {
+        border-color: rgba(52, 211, 153, 0.35) !important;
       }
       #app-shell .text-emerald-700 {
         color: #6ee7b7 !important;
@@ -327,7 +332,7 @@
     <!-- =================================================================== -->
     <!-- 상단 모임 선택 드롭다운 -->
     <!-- =================================================================== -->
-    <div id="group-dropdown-overlay" class="hidden absolute inset-0 top-[61px] z-30 flex flex-col">
+    <div id="group-dropdown-overlay" class="hidden fixed inset-0 top-[61px] z-30 flex flex-col max-w-md mx-auto">
       <div id="group-dropdown-menu" class="bg-white border-b border-slate-200 shadow-xl rounded-b-2xl max-h-[60%] flex flex-col overflow-hidden animate-slide-down z-10">
         <div id="header-dropdown-group-list" class="p-2.5 overflow-y-auto space-y-1 no-scrollbar">
           <!-- JS로 렌더링 -->
@@ -455,126 +460,128 @@
     <!-- =================================================================== -->
     <!-- 좌측 서랍 (내 모임 목록 & 현재 모임 관리 & 전체 잔액 합계) -->
     <!-- =================================================================== -->
-    <div id="drawer-overlay" class="hidden absolute inset-0 bg-black/50 z-40 flex animate-fade-in">
-      <aside class="w-[84%] max-w-[320px] h-full bg-white shadow-2xl flex flex-col overflow-hidden animate-slide-right">
-        <!-- 서랍 헤더 -->
-        <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between shrink-0">
-          <div class="flex items-center gap-2">
-            <div class="w-8 h-8 rounded-xl bg-blue-50 text-[#1E88E5] flex items-center justify-center">
-              <i class="fa-solid fa-wallet text-sm"></i>
+    <div id="drawer-overlay" class="hidden fixed inset-0 bg-black/50 z-40 flex justify-center animate-fade-in">
+      <div class="w-full max-w-md h-full flex">
+        <aside class="w-[84%] max-w-[320px] h-full bg-white shadow-2xl flex flex-col overflow-hidden animate-slide-right">
+          <!-- 서랍 헤더 -->
+          <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between shrink-0">
+            <div class="flex items-center gap-2">
+              <div class="w-8 h-8 rounded-xl bg-blue-50 text-[#1E88E5] flex items-center justify-center">
+                <i class="fa-solid fa-wallet text-sm"></i>
+              </div>
+              <span class="font-normal text-slate-800 text-base">내 모임 목록</span>
             </div>
-            <span class="font-normal text-slate-800 text-base">내 모임 목록</span>
+            <button type="button" id="btn-close-drawer" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-500">
+              <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
           </div>
-          <button type="button" id="btn-close-drawer" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-500">
-            <i class="fa-solid fa-xmark text-lg"></i>
-          </button>
-        </div>
 
-        <!-- 서랍 스크롤 본문 -->
-        <div class="flex-1 min-h-0 overflow-y-auto overscroll-y-contain p-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-5 no-scrollbar">
-          <!-- 모임 목록 섹션 -->
-          <div>
-            <div class="flex items-center justify-between mb-2 px-1">
-              <span class="text-[11px] font-normal text-slate-400 uppercase tracking-wider">모임 선택</span>
-              <button type="button" id="btn-drawer-new-group" class="text-xs font-normal text-[#1E88E5] hover:text-blue-700 flex items-center gap-1">
-                <i class="fa-solid fa-plus text-[10px]"></i> 새 모임
+          <!-- 서랍 스크롤 본문 -->
+          <div class="flex-1 min-h-0 overflow-y-auto overscroll-y-contain p-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-5 no-scrollbar">
+            <!-- 모임 목록 섹션 -->
+            <div>
+              <div class="flex items-center justify-between mb-2 px-1">
+                <span class="text-[11px] font-normal text-slate-400 uppercase tracking-wider">모임 선택</span>
+                <button type="button" id="btn-drawer-new-group" class="text-xs font-normal text-[#1E88E5] hover:text-blue-700 flex items-center gap-1">
+                  <i class="fa-solid fa-plus text-[10px]"></i> 새 모임
+                </button>
+              </div>
+              <div id="drawer-group-list" class="space-y-1.5">
+                <!-- JS 렌더링 -->
+              </div>
+            </div>
+
+            <!-- 현재 모임 관리 섹션 -->
+            <div id="drawer-current-group-menu" class="pt-3 border-t border-slate-100 space-y-2">
+              <div class="flex items-center justify-between gap-2 px-1 mb-2">
+                <span class="text-[11px] font-normal text-slate-400 uppercase tracking-wider shrink-0">현재 모임 관리</span>
+                <span id="drawer-current-group-name" class="text-[11px] font-normal text-[#1E88E5] truncate"></span>
+              </div>
+
+              <!-- 회원 명단 관리 -->
+              <button type="button" id="btn-open-member-modal" class="w-full flex items-center justify-between p-3 rounded-xl bg-slate-50 hover:bg-slate-100 active:bg-slate-200/70 transition text-left border border-slate-100">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-users text-sm"></i>
+                  </div>
+                  <div class="min-w-0">
+                    <div class="text-sm font-normal text-slate-800">회원 명단 관리</div>
+                    <div id="drawer-member-count" class="text-[11px] text-slate-500 truncate">0명 등록됨</div>
+                  </div>
+                </div>
+                <i class="fa-solid fa-chevron-right text-xs text-slate-400 shrink-0"></i>
+              </button>
+
+              <!-- 이벤트 관리 -->
+              <button type="button" id="btn-open-event-modal" class="w-full flex items-center justify-between p-3 rounded-xl bg-slate-50 hover:bg-slate-100 active:bg-slate-200/70 transition text-left border border-slate-100">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="w-8 h-8 rounded-lg bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-calendar-check text-sm"></i>
+                  </div>
+                  <div class="min-w-0">
+                    <div class="text-sm font-normal text-slate-800">이벤트 관리</div>
+                    <div id="drawer-event-count" class="text-[11px] text-slate-500 truncate">0개 이벤트</div>
+                  </div>
+                </div>
+                <i class="fa-solid fa-chevron-right text-xs text-slate-400 shrink-0"></i>
+              </button>
+
+              <!-- 모임 규칙 · 메모 -->
+              <button type="button" id="btn-open-notes-modal" class="w-full flex items-center justify-between p-3 rounded-xl bg-slate-50 hover:bg-slate-100 active:bg-slate-200/70 transition text-left border border-slate-100">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="w-8 h-8 rounded-lg bg-violet-100 text-violet-600 flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-note-sticky text-sm"></i>
+                  </div>
+                  <div class="min-w-0">
+                    <div class="text-sm font-normal text-slate-800">모임 규칙 · 메모</div>
+                    <div id="drawer-notes-preview" class="text-[11px] text-slate-500 truncate">작성된 내용이 없습니다</div>
+                  </div>
+                </div>
+                <i class="fa-solid fa-chevron-right text-xs text-slate-400 shrink-0"></i>
+              </button>
+
+              <!-- 정산서 카톡 보내기 · 공유 -->
+              <button type="button" id="btn-open-share-drawer" class="w-full flex items-center justify-between p-3 rounded-xl bg-blue-50/70 hover:bg-blue-100/70 active:bg-blue-100 transition text-left border border-blue-100">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="w-8 h-8 rounded-lg bg-blue-100 text-[#1E88E5] flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-paper-plane text-sm"></i>
+                  </div>
+                  <div class="min-w-0">
+                    <div class="text-sm font-normal text-slate-800">정산서 카톡 보내기 · 공유</div>
+                    <div class="text-[11px] text-slate-500 truncate">이미지·PDF 정산서 전송 및 읽기 링크</div>
+                  </div>
+                </div>
+                <i class="fa-solid fa-chevron-right text-xs text-slate-400 shrink-0"></i>
               </button>
             </div>
-            <div id="drawer-group-list" class="space-y-1.5">
-              <!-- JS 렌더링 -->
+
+            <!-- 전체 모임 잔액 합계 -->
+            <div class="pt-3 border-t border-slate-100">
+              <div class="bg-slate-800 text-white rounded-2xl p-3.5 shadow-sm">
+                <div class="flex items-center justify-between mb-1">
+                  <span class="text-[11px] font-normal text-slate-300 flex items-center gap-1.5">
+                    <i class="fa-solid fa-building-columns text-sky-400"></i>
+                    전체 모임 잔액 합계
+                  </span>
+                  <span id="drawer-total-group-count" class="text-[10px] font-normal bg-white/15 px-2 py-0.5 rounded-full text-slate-200">0개 모임</span>
+                </div>
+                <div id="drawer-total-balance" class="text-lg font-normal text-white tracking-tight">0원</div>
+              </div>
+              <div class="mt-2.5 text-center text-[10px] text-slate-400 tracking-wide">
+                &copy; 2026 Longbae, Jeon. All rights reserved.
+              </div>
             </div>
           </div>
-
-          <!-- 현재 모임 관리 섹션 -->
-          <div id="drawer-current-group-menu" class="pt-3 border-t border-slate-100 space-y-2">
-            <div class="flex items-center justify-between gap-2 px-1 mb-2">
-              <span class="text-[11px] font-normal text-slate-400 uppercase tracking-wider shrink-0">현재 모임 관리</span>
-              <span id="drawer-current-group-name" class="text-[11px] font-normal text-[#1E88E5] truncate"></span>
-            </div>
-
-            <!-- 회원 명단 관리 -->
-            <button type="button" id="btn-open-member-modal" class="w-full flex items-center justify-between p-3 rounded-xl bg-slate-50 hover:bg-slate-100 active:bg-slate-200/70 transition text-left border border-slate-100">
-              <div class="flex items-center gap-3 min-w-0">
-                <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
-                  <i class="fa-solid fa-users text-sm"></i>
-                </div>
-                <div class="min-w-0">
-                  <div class="text-sm font-normal text-slate-800">회원 명단 관리</div>
-                  <div id="drawer-member-count" class="text-[11px] text-slate-500 truncate">0명 등록됨</div>
-                </div>
-              </div>
-              <i class="fa-solid fa-chevron-right text-xs text-slate-400 shrink-0"></i>
-            </button>
-
-            <!-- 이벤트 관리 -->
-            <button type="button" id="btn-open-event-modal" class="w-full flex items-center justify-between p-3 rounded-xl bg-slate-50 hover:bg-slate-100 active:bg-slate-200/70 transition text-left border border-slate-100">
-              <div class="flex items-center gap-3 min-w-0">
-                <div class="w-8 h-8 rounded-lg bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
-                  <i class="fa-solid fa-calendar-check text-sm"></i>
-                </div>
-                <div class="min-w-0">
-                  <div class="text-sm font-normal text-slate-800">이벤트 관리</div>
-                  <div id="drawer-event-count" class="text-[11px] text-slate-500 truncate">0개 이벤트</div>
-                </div>
-              </div>
-              <i class="fa-solid fa-chevron-right text-xs text-slate-400 shrink-0"></i>
-            </button>
-
-            <!-- 모임 규칙 · 메모 -->
-            <button type="button" id="btn-open-notes-modal" class="w-full flex items-center justify-between p-3 rounded-xl bg-slate-50 hover:bg-slate-100 active:bg-slate-200/70 transition text-left border border-slate-100">
-              <div class="flex items-center gap-3 min-w-0">
-                <div class="w-8 h-8 rounded-lg bg-violet-100 text-violet-600 flex items-center justify-center shrink-0">
-                  <i class="fa-solid fa-note-sticky text-sm"></i>
-                </div>
-                <div class="min-w-0">
-                  <div class="text-sm font-normal text-slate-800">모임 규칙 · 메모</div>
-                  <div id="drawer-notes-preview" class="text-[11px] text-slate-500 truncate">작성된 내용이 없습니다</div>
-                </div>
-              </div>
-              <i class="fa-solid fa-chevron-right text-xs text-slate-400 shrink-0"></i>
-            </button>
-
-            <!-- 정산서 카톡 보내기 · 공유 -->
-            <button type="button" id="btn-open-share-drawer" class="w-full flex items-center justify-between p-3 rounded-xl bg-blue-50/70 hover:bg-blue-100/70 active:bg-blue-100 transition text-left border border-blue-100">
-              <div class="flex items-center gap-3 min-w-0">
-                <div class="w-8 h-8 rounded-lg bg-blue-100 text-[#1E88E5] flex items-center justify-center shrink-0">
-                  <i class="fa-solid fa-paper-plane text-sm"></i>
-                </div>
-                <div class="min-w-0">
-                  <div class="text-sm font-normal text-slate-800">정산서 카톡 보내기 · 공유</div>
-                  <div class="text-[11px] text-slate-500 truncate">이미지·PDF 정산서 전송 및 읽기 링크</div>
-                </div>
-              </div>
-              <i class="fa-solid fa-chevron-right text-xs text-slate-400 shrink-0"></i>
-            </button>
-          </div>
-
-          <!-- 전체 모임 잔액 합계 -->
-          <div class="pt-3 border-t border-slate-100">
-            <div class="bg-slate-800 text-white rounded-2xl p-3.5 shadow-sm">
-              <div class="flex items-center justify-between mb-1">
-                <span class="text-[11px] font-normal text-slate-300 flex items-center gap-1.5">
-                  <i class="fa-solid fa-building-columns text-sky-400"></i>
-                  전체 모임 잔액 합계
-                </span>
-                <span id="drawer-total-group-count" class="text-[10px] font-normal bg-white/15 px-2 py-0.5 rounded-full text-slate-200">0개 모임</span>
-              </div>
-              <div id="drawer-total-balance" class="text-lg font-normal text-white tracking-tight">0원</div>
-            </div>
-            <div class="mt-2.5 text-center text-[10px] text-slate-400 tracking-wide">
-              &copy; 2026 Longbae, Jeon. All rights reserved.
-            </div>
-          </div>
-        </div>
-      </aside>
-      <div id="drawer-backdrop" class="flex-1 cursor-pointer" title="여기를 누르면 입력 화면으로 이동합니다"></div>
+        </aside>
+        <div id="drawer-backdrop" class="flex-1 cursor-pointer" title="여기를 누르면 입력 화면으로 이동합니다"></div>
+      </div>
     </div>
 
     <!-- =================================================================== -->
     <!-- 모달 1: 입출금 수동 입력 / 수정 -->
     <!-- =================================================================== -->
-    <div id="tx-modal-overlay" class="hidden absolute inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center animate-fade-in">
-      <div class="w-full sm:w-[92%] max-h-[90%] bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-slide-up">
+    <div id="tx-modal-overlay" class="hidden fixed inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center animate-fade-in">
+      <div class="w-full max-w-md sm:w-[92%] max-h-[90dvh] bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-slide-up">
         <div class="px-5 py-3 border-b border-slate-100 flex items-center justify-between gap-2 shrink-0">
           <h2 id="tx-modal-title" class="text-base font-normal text-slate-800 truncate">입출금 입력</h2>
           <div class="flex items-center gap-1.5 shrink-0">
@@ -590,7 +597,7 @@
           </div>
         </div>
 
-        <form id="tx-form" class="p-5 flex-1 overflow-y-auto space-y-4 no-scrollbar">
+        <form id="tx-form" class="p-5 flex-1 overflow-y-auto overscroll-y-contain space-y-4 no-scrollbar">
           <input type="hidden" id="tx-edit-id" value="" />
 
           <!-- 입금 / 지출 탭 -->
@@ -648,8 +655,8 @@
     <!-- =================================================================== -->
     <!-- 모달 2: 회원 명단 관리 (연속 입력 지원) -->
     <!-- =================================================================== -->
-    <div id="member-modal-overlay" class="hidden absolute inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center animate-fade-in">
-      <div class="w-full sm:w-[92%] max-h-[88%] bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-slide-up">
+    <div id="member-modal-overlay" class="hidden fixed inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center animate-fade-in">
+      <div class="w-full max-w-md sm:w-[92%] max-h-[88dvh] bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-slide-up">
         <div class="px-5 py-3 border-b border-slate-100 flex items-center justify-between gap-2 shrink-0">
           <div class="flex items-center gap-2 min-w-0">
             <i class="fa-solid fa-users text-emerald-600 shrink-0"></i>
@@ -675,7 +682,7 @@
           <p class="text-[11px] text-slate-400 mt-1.5 px-1">저장하기를 누르면 다음 회원을 연속 입력할 수 있고, 아래 이름을 눌러 삭제할 수 있습니다.</p>
         </div>
 
-        <div id="member-list" class="p-4 flex-1 overflow-y-auto space-y-2 no-scrollbar">
+        <div id="member-list" class="p-4 flex-1 overflow-y-auto overscroll-y-contain space-y-2 no-scrollbar">
           <!-- JS 렌더링 -->
         </div>
       </div>
@@ -684,8 +691,8 @@
     <!-- =================================================================== -->
     <!-- 모달 3: 이벤트 관리 -->
     <!-- =================================================================== -->
-    <div id="event-modal-overlay" class="hidden absolute inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center animate-fade-in">
-      <div class="w-full sm:w-[92%] max-h-[88%] bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-slide-up">
+    <div id="event-modal-overlay" class="hidden fixed inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center animate-fade-in">
+      <div class="w-full max-w-md sm:w-[92%] max-h-[88dvh] bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-slide-up">
         <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between shrink-0">
           <div class="flex items-center gap-2">
             <i class="fa-solid fa-calendar-check text-amber-600"></i>
@@ -705,7 +712,7 @@
           </form>
         </div>
 
-        <div id="event-list" class="p-4 flex-1 overflow-y-auto space-y-2 no-scrollbar">
+        <div id="event-list" class="p-4 flex-1 overflow-y-auto overscroll-y-contain space-y-2 no-scrollbar">
           <!-- JS 렌더링 -->
         </div>
       </div>
@@ -714,8 +721,8 @@
     <!-- =================================================================== -->
     <!-- 모달 4: 모임 규칙 · 메모 -->
     <!-- =================================================================== -->
-    <div id="notes-modal-overlay" class="hidden absolute inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center animate-fade-in">
-      <div class="w-full sm:w-[92%] max-h-[90%] bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-slide-up">
+    <div id="notes-modal-overlay" class="hidden fixed inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center animate-fade-in">
+      <div class="w-full max-w-md sm:w-[92%] max-h-[90dvh] bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-slide-up">
         <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between shrink-0">
           <div class="flex items-center gap-2 min-w-0">
             <i class="fa-solid fa-note-sticky text-violet-600"></i>
@@ -729,7 +736,7 @@
           </button>
         </div>
 
-        <div class="p-5 flex-1 overflow-y-auto space-y-4 no-scrollbar">
+        <div class="p-5 flex-1 overflow-y-auto overscroll-y-contain space-y-4 no-scrollbar">
           <!-- 모임 규칙 -->
           <div>
             <div class="flex items-center justify-between mb-1.5">
@@ -764,8 +771,8 @@
     <!-- =================================================================== -->
     <!-- 모달 5: 새 모임 만들기 (2단계) -->
     <!-- =================================================================== -->
-    <div id="new-group-modal-overlay" class="hidden absolute inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center animate-fade-in">
-      <div class="w-full sm:w-[92%] max-h-[88%] bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-slide-up">
+    <div id="new-group-modal-overlay" class="hidden fixed inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center animate-fade-in">
+      <div class="w-full max-w-md sm:w-[92%] max-h-[88dvh] bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-slide-up">
         <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between shrink-0">
           <h2 id="new-group-modal-title" class="text-base font-normal text-slate-800">새 모임 만들기 (1/2)</h2>
           <button type="button" id="btn-close-new-group-modal" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-500">
@@ -793,7 +800,7 @@
             <input type="text" id="new-group-member-input" placeholder="회원 이름 입력 후 추가..." autocomplete="off" class="flex-1 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1E88E5]/30" />
             <button type="submit" class="px-4 py-2.5 bg-slate-800 hover:bg-slate-900 text-white font-normal text-sm rounded-xl shrink-0">추가</button>
           </form>
-          <div id="new-group-member-chips" class="flex-1 overflow-y-auto flex flex-wrap content-start gap-2 py-1 no-scrollbar min-h-[80px]">
+          <div id="new-group-member-chips" class="flex-1 overflow-y-auto overscroll-y-contain flex flex-wrap content-start gap-2 py-1 no-scrollbar min-h-[80px]">
             <!-- 칩 렌더링 -->
           </div>
           <div class="flex gap-2 pt-2 shrink-0">
@@ -807,8 +814,8 @@
     <!-- =================================================================== -->
     <!-- 모달 6: 스마트 자동 입력 (문자/카톡 내역 자동 분석) -->
     <!-- =================================================================== -->
-    <div id="smart-modal-overlay" class="hidden absolute inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center animate-fade-in">
-      <div class="w-full sm:w-[92%] max-h-[90%] bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-slide-up">
+    <div id="smart-modal-overlay" class="hidden fixed inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center animate-fade-in">
+      <div class="w-full max-w-md sm:w-[92%] max-h-[90dvh] bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-slide-up">
         <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between shrink-0">
           <div class="flex items-center gap-2">
             <i class="fa-solid fa-wand-magic-sparkles text-[#1E88E5]"></i>
@@ -819,7 +826,7 @@
           </button>
         </div>
 
-        <div class="p-5 flex-1 overflow-y-auto space-y-4 no-scrollbar">
+        <div class="p-5 flex-1 overflow-y-auto overscroll-y-contain space-y-4 no-scrollbar">
           <div class="p-3 bg-blue-50/70 border border-blue-100 rounded-xl text-xs text-slate-600 leading-relaxed">
             은행 입출금 알림 문자나 카톡 알림을 복사해 붙여넣으면 <span>입금/지출·금액·이름</span>을 자동으로 추출합니다. (여러 건을 한 번에 붙여넣어도 됩니다.)
           </div>
@@ -856,8 +863,8 @@
     <!-- =================================================================== -->
     <!-- 모달 7: 설정 및 백업 / 복원 / 완전 삭제 리셋 -->
     <!-- =================================================================== -->
-    <div id="settings-modal-overlay" class="hidden absolute inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center animate-fade-in">
-      <div class="w-full sm:w-[92%] max-h-[90%] bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-slide-up">
+    <div id="settings-modal-overlay" class="hidden fixed inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center animate-fade-in">
+      <div class="w-full max-w-md sm:w-[92%] max-h-[90dvh] bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-slide-up">
         <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between shrink-0">
           <div class="flex items-center gap-2">
             <i class="fa-solid fa-gear text-slate-600"></i>
@@ -868,7 +875,7 @@
           </button>
         </div>
 
-        <div class="p-5 flex-1 overflow-y-auto space-y-4 no-scrollbar">
+        <div class="p-5 flex-1 overflow-y-auto overscroll-y-contain space-y-4 no-scrollbar">
           <!-- 현재 모임 개별 내보내기 / 가져오기 -->
           <div class="p-4 bg-blue-50/60 border border-blue-100 rounded-2xl space-y-2.5">
             <div class="text-xs font-normal text-blue-900 flex items-center gap-1.5">
@@ -946,8 +953,8 @@
     <!-- =================================================================== -->
     <!-- 모달 8: 정산서 카톡 보내기 · 공유 (이미지/PDF/텍스트/링크) -->
     <!-- =================================================================== -->
-    <div id="share-modal-overlay" class="hidden absolute inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center animate-fade-in">
-      <div class="w-full sm:w-[92%] max-h-[92%] bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-slide-up">
+    <div id="share-modal-overlay" class="hidden fixed inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center animate-fade-in">
+      <div class="w-full max-w-md sm:w-[92%] max-h-[92dvh] bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-slide-up">
         <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between shrink-0">
           <div class="flex items-center gap-2">
             <i class="fa-solid fa-paper-plane text-[#1E88E5]"></i>
@@ -958,7 +965,7 @@
           </button>
         </div>
 
-        <div class="p-5 flex-1 overflow-y-auto space-y-4 no-scrollbar">
+        <div class="p-5 flex-1 overflow-y-auto overscroll-y-contain space-y-4 no-scrollbar">
           <!-- 정산 대상 이벤트 선택 -->
           <div>
             <label class="block text-xs font-normal text-slate-600 mb-1.5">정산서 범위 선택</label>
@@ -1028,7 +1035,7 @@
     <!-- =================================================================== -->
     <!-- 커스텀 확인/알림 모달 (alert / confirm 대체) -->
     <!-- =================================================================== -->
-    <div id="custom-dialog-overlay" class="hidden absolute inset-0 bg-black/50 z-[60] flex items-center justify-center p-5 animate-fade-in">
+    <div id="custom-dialog-overlay" class="hidden fixed inset-0 bg-black/50 z-[60] flex items-center justify-center p-5 animate-fade-in">
       <div class="w-full max-w-[310px] bg-white rounded-2xl shadow-2xl p-5 space-y-4 animate-slide-up">
         <div class="flex items-start gap-3">
           <div id="custom-dialog-icon" class="w-9 h-9 rounded-xl bg-blue-50 text-[#1E88E5] flex items-center justify-center shrink-0 mt-0.5">
@@ -1122,7 +1129,7 @@
         if (!isoStr) return '';
         const d = new Date(isoStr);
         if (isNaN(d.getTime())) return isoStr;
-        const pad = (n) => String(n).pad(2, '0');
+        const pad = (n) => String(n).padStart(2, '0');
         return `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
       }
 
@@ -1139,6 +1146,28 @@
           .replace(/>/g, '&gt;')
           .replace(/"/g, '&quot;')
           .replace(/'/g, '&#39;');
+      }
+
+      async function copyTextSafely(text) {
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+            return true;
+          }
+        } catch (e) {}
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.left = '-9999px';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          return true;
+        } catch (e) {
+          return false;
+        }
       }
 
       function showToast(message, type = 'info') {
@@ -1191,9 +1220,11 @@
           }
 
           overlay.classList.remove('hidden');
+          updateBodyScrollLock();
 
           const cleanup = (result) => {
             overlay.classList.add('hidden');
+            updateBodyScrollLock();
             confirmBtn.removeEventListener('click', onConfirm);
             cancelBtn.removeEventListener('click', onCancel);
             resolve(result);
@@ -1216,6 +1247,7 @@
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         } catch (e) {
           console.error('저장 실패:', e);
+          showToast('저장 공간이 부족하여 저장하지 못했습니다.', 'error');
         }
       }
 
@@ -1368,45 +1400,49 @@
       // 렌더링 함수들
       // =====================================================================
       function renderAll() {
-        const group = getActiveGroup();
+        try {
+          const group = getActiveGroup();
 
-        const readonlyBanner = document.getElementById('readonly-banner');
-        const bottomActionBar = document.getElementById('bottom-action-bar');
-        if (uiState.isReadonlyMode) {
-          readonlyBanner.classList.remove('hidden');
-          document.getElementById('readonly-banner-text').textContent = `[읽기 전용] ${group ? group.name : '공유 장부'}`;
-          bottomActionBar.classList.add('hidden');
-        } else {
-          readonlyBanner.classList.add('hidden');
-        }
+          const readonlyBanner = document.getElementById('readonly-banner');
+          const bottomActionBar = document.getElementById('bottom-action-bar');
+          if (uiState.isReadonlyMode) {
+            readonlyBanner.classList.remove('hidden');
+            document.getElementById('readonly-banner-text').textContent = `[읽기 전용] ${group ? group.name : '공유 장부'}`;
+            bottomActionBar.classList.add('hidden');
+          } else {
+            readonlyBanner.classList.add('hidden');
+          }
 
-        const mainContent = document.getElementById('main-content');
-        const emptyView = document.getElementById('empty-groups-view');
+          const mainContent = document.getElementById('main-content');
+          const emptyView = document.getElementById('empty-groups-view');
 
-        if (!group) {
-          document.getElementById('header-group-name').textContent = '모임 없음';
-          mainContent.classList.add('hidden');
-          bottomActionBar.classList.add('hidden');
-          emptyView.classList.remove('hidden');
+          if (!group) {
+            document.getElementById('header-group-name').textContent = '모임 없음';
+            mainContent.classList.add('hidden');
+            bottomActionBar.classList.add('hidden');
+            emptyView.classList.remove('hidden');
+            renderDrawer();
+            renderHeaderDropdown();
+            return;
+          }
+
+          mainContent.classList.remove('hidden');
+          emptyView.classList.add('hidden');
+          if (!uiState.isReadonlyMode) {
+            bottomActionBar.classList.remove('hidden');
+          }
+
+          document.getElementById('header-group-name').textContent = group.name;
+
+          renderEventFilterOptions(group);
+          renderSummary(group);
+          renderTransactions(group);
           renderDrawer();
           renderHeaderDropdown();
-          return;
+          updateSearchIconState();
+        } catch (err) {
+          console.error('렌더링 오류:', err);
         }
-
-        mainContent.classList.remove('hidden');
-        emptyView.classList.add('hidden');
-        if (!uiState.isReadonlyMode) {
-          bottomActionBar.classList.remove('hidden');
-        }
-
-        document.getElementById('header-group-name').textContent = group.name;
-
-        renderEventFilterOptions(group);
-        renderSummary(group);
-        renderTransactions(group);
-        renderDrawer();
-        renderHeaderDropdown();
-        updateSearchIconState();
       }
 
       function renderEventFilterOptions(group) {
@@ -1460,7 +1496,7 @@
 
         if (!filtered.length) {
           container.innerHTML = `
-            <div class="h-full min-h-[200px] flex flex-col items-center justify-center text-center py-10 px-4">
+            <div class="h-full min-h-[220px] flex flex-col items-center justify-center text-center py-10 px-4">
               <div class="w-11 h-11 rounded-2xl bg-slate-200/70 text-slate-400 flex items-center justify-center mb-2.5">
                 <i class="fa-solid fa-receipt text-base"></i>
               </div>
@@ -1576,25 +1612,6 @@
       // =====================================================================
       // 모달 및 UI 제어 함수
       // =====================================================================
-      function closeAllOverlays() {
-        [
-          'drawer-overlay',
-          'group-dropdown-overlay',
-          'tx-modal-overlay',
-          'member-modal-overlay',
-          'event-modal-overlay',
-          'notes-modal-overlay',
-          'new-group-modal-overlay',
-          'smart-modal-overlay',
-          'settings-modal-overlay',
-          'share-modal-overlay'
-        ].forEach((id) => {
-          const el = document.getElementById(id);
-          if (el) el.classList.add('hidden');
-        });
-        document.getElementById('header-group-chevron').classList.remove('rotate-180');
-      }
-
       function hasOpenOverlay() {
         const ids = [
           'custom-dialog-overlay',
@@ -1615,6 +1632,50 @@
         });
       }
 
+      function updateBodyScrollLock() {
+        if (hasOpenOverlay()) {
+          document.body.style.overflow = 'hidden';
+        } else {
+          document.body.style.overflow = '';
+        }
+      }
+
+      function closeAllOverlays() {
+        [
+          'drawer-overlay',
+          'group-dropdown-overlay',
+          'tx-modal-overlay',
+          'member-modal-overlay',
+          'event-modal-overlay',
+          'notes-modal-overlay',
+          'new-group-modal-overlay',
+          'smart-modal-overlay',
+          'settings-modal-overlay',
+          'share-modal-overlay'
+        ].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.classList.add('hidden');
+        });
+        document.getElementById('header-group-chevron').classList.remove('rotate-180');
+        updateBodyScrollLock();
+      }
+
+      function openModalById(id) {
+        const el = document.getElementById(id);
+        if (el) {
+          el.classList.remove('hidden');
+          updateBodyScrollLock();
+        }
+      }
+
+      function closeModalById(id) {
+        const el = document.getElementById(id);
+        if (el) {
+          el.classList.add('hidden');
+          updateBodyScrollLock();
+        }
+      }
+
       function openTxModal(type = 'income', editTx = null) {
         if (uiState.isReadonlyMode) {
           showToast('읽기 전용 모드에서는 입력할 수 없습니다.', 'error');
@@ -1623,7 +1684,6 @@
         const group = getActiveGroup();
         if (!group) return;
 
-        const overlay = document.getElementById('tx-modal-overlay');
         const titleEl = document.getElementById('tx-modal-title');
         const editIdInput = document.getElementById('tx-edit-id');
         const amountInput = document.getElementById('tx-amount');
@@ -1676,7 +1736,7 @@
           memoInput.value = '';
         }
 
-        overlay.classList.remove('hidden');
+        openModalById('tx-modal-overlay');
         setTimeout(() => amountInput.focus(), 80);
       }
 
@@ -1704,7 +1764,6 @@
         }
       }
 
-      // 회원 명단 모달 렌더링
       function renderMemberModalList() {
         const group = getActiveGroup();
         const listEl = document.getElementById('member-list');
@@ -1735,7 +1794,6 @@
         }).join('');
       }
 
-      // 이벤트 관리 모달 렌더링
       function renderEventModalList() {
         const group = getActiveGroup();
         const listEl = document.getElementById('event-list');
@@ -1763,7 +1821,6 @@
         }).join('');
       }
 
-      // 새 모임 만들기 모달 열기
       function openNewGroupModal() {
         if (uiState.isReadonlyMode) return;
         closeAllOverlays();
@@ -1774,7 +1831,7 @@
         document.getElementById('new-group-member-chips').innerHTML = '';
         document.getElementById('new-group-step-1').classList.remove('hidden');
         document.getElementById('new-group-step-2').classList.add('hidden');
-        document.getElementById('new-group-modal-overlay').classList.remove('hidden');
+        openModalById('new-group-modal-overlay');
         setTimeout(() => document.getElementById('new-group-name-input').focus(), 80);
       }
 
@@ -1897,7 +1954,7 @@
           events.map((ev) => `<option value="${escapeHtml(ev)}">${escapeHtml(ev)} 정산서</option>`).join('');
         select.value = uiState.filterEvent !== 'all' ? uiState.filterEvent : 'all';
         updateSharePreview();
-        document.getElementById('share-modal-overlay').classList.remove('hidden');
+        openModalById('share-modal-overlay');
       }
 
       function updateSharePreview() {
@@ -2073,13 +2130,12 @@
       }
 
       // =====================================================================
-      // 스와이프 뒤로가기 / 첫 화면 종료 안내 제스처
+      // 스와이프 뒤로가기 / 첫 화면 종료 안내 제스처 (왼쪽 가장자리 전용)
       // =====================================================================
       function initEdgeSwipeNavigation() {
-        const shell = document.getElementById('app-shell');
         const indicator = document.getElementById('swipe-edge-indicator');
         const icon = document.getElementById('swipe-edge-icon');
-        if (!shell || !indicator || !icon) return;
+        if (!indicator || !icon) return;
 
         let startX = 0;
         let startY = 0;
@@ -2087,6 +2143,11 @@
         let exitDialogOpen = false;
 
         function onStart(x, y) {
+          // 화면 왼쪽 가장자리(42px 이내)에서 시작할 때만 제스처 추적 (일반 상하 스크롤 간섭 방지)
+          if (x > 42) {
+            tracking = false;
+            return;
+          }
           startX = x;
           startY = y;
           tracking = true;
@@ -2096,7 +2157,7 @@
           if (!tracking) return;
           const dx = x - startX;
           const dy = Math.abs(y - startY);
-          if (dx > 20 && dx > dy * 1.2) {
+          if (dx > 24 && dx > dy * 1.4) {
             const atRoot = !hasOpenOverlay() && document.getElementById('header-search-bar').classList.contains('hidden');
             indicator.classList.remove('hidden');
             if (atRoot) {
@@ -2118,9 +2179,8 @@
 
           const dx = x - startX;
           const dy = Math.abs(y - startY);
-          if (dx < 50 || dx < dy * 1.2) return;
+          if (dx < 60 || dx < dy * 1.4) return;
 
-          // 열려 있는 모달·서랍·검색창이 있으면 한 단계 닫기
           if (!document.getElementById('custom-dialog-overlay').classList.contains('hidden')) {
             return;
           }
@@ -2134,7 +2194,6 @@
             return;
           }
 
-          // 첫 화면이면 어플 종료 확인 팝업
           if (exitDialogOpen) return;
           exitDialogOpen = true;
           const ok = await showDialog({
@@ -2154,39 +2213,29 @@
           }
         }
 
-        shell.addEventListener('touchstart', (e) => {
+        window.addEventListener('touchstart', (e) => {
           if (e.touches.length === 1) {
             onStart(e.touches[0].clientX, e.touches[0].clientY);
           }
         }, { passive: true });
 
-        shell.addEventListener('touchmove', (e) => {
+        window.addEventListener('touchmove', (e) => {
           if (e.touches.length === 1) {
             onMove(e.touches[0].clientX, e.touches[0].clientY);
           }
         }, { passive: true });
 
-        shell.addEventListener('touchend', (e) => {
+        window.addEventListener('touchend', (e) => {
           if (e.changedTouches.length === 1) {
             onEnd(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
           }
         }, { passive: true });
-
-        // PC 미리보기 마우스 드래그 테스트 지원
-        shell.addEventListener('mousedown', (e) => {
-          if (e.button === 0 && !['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON'].includes(e.target.tagName)) {
-            onStart(e.clientX, e.clientY);
-          }
-        });
-        window.addEventListener('mousemove', (e) => onMove(e.clientX, e.clientY));
-        window.addEventListener('mouseup', (e) => onEnd(e.clientX, e.clientY));
       }
 
       // =====================================================================
       // 이벤트 바인딩
       // =====================================================================
       function bindEvents() {
-        // 자동 백업 설정 복원
         const autoBackupPref = localStorage.getItem(AUTO_BACKUP_PREF_KEY);
         const autoBackupToggle = document.getElementById('toggle-auto-backup-exit');
         if (autoBackupToggle && autoBackupPref !== null) {
@@ -2212,7 +2261,7 @@
         document.getElementById('btn-open-drawer').addEventListener('click', () => {
           closeAllOverlays();
           renderDrawer();
-          document.getElementById('drawer-overlay').classList.remove('hidden');
+          openModalById('drawer-overlay');
         });
         document.getElementById('btn-close-drawer').addEventListener('click', closeAllOverlays);
         document.getElementById('drawer-backdrop').addEventListener('click', closeAllOverlays);
@@ -2225,7 +2274,7 @@
           closeAllOverlays();
           if (isHidden) {
             renderHeaderDropdown();
-            overlay.classList.remove('hidden');
+            openModalById('group-dropdown-overlay');
             document.getElementById('header-group-chevron').classList.add('rotate-180');
           }
         });
@@ -2296,7 +2345,7 @@
         document.getElementById('btn-open-settings').addEventListener('click', () => {
           closeAllOverlays();
           updateSnapshotButtonUI();
-          document.getElementById('settings-modal-overlay').classList.remove('hidden');
+          openModalById('settings-modal-overlay');
         });
 
         // 필터 탭 & 이벤트 선택
@@ -2332,7 +2381,7 @@
           if ((group.events || []).includes(DEFAULT_EVENT_NAME)) {
             sel.value = DEFAULT_EVENT_NAME;
           }
-          document.getElementById('smart-modal-overlay').classList.remove('hidden');
+          openModalById('smart-modal-overlay');
         });
 
         // 거래 내역 클릭 -> 수정 모달
@@ -2347,7 +2396,7 @@
 
         // 입출금 모달 내부 탭 & 저장 & 삭제
         document.getElementById('btn-close-tx-modal').addEventListener('click', () => {
-          document.getElementById('tx-modal-overlay').classList.add('hidden');
+          closeModalById('tx-modal-overlay');
         });
         document.getElementById('tx-tab-income').addEventListener('click', () => {
           const isEdit = Boolean(document.getElementById('tx-edit-id').value);
@@ -2408,7 +2457,7 @@
           }
 
           saveState();
-          document.getElementById('tx-modal-overlay').classList.add('hidden');
+          closeModalById('tx-modal-overlay');
           renderAll();
         });
 
@@ -2429,7 +2478,7 @@
           if (!ok) return;
           group.transactions = group.transactions.filter((t) => t.id !== editId);
           saveState();
-          document.getElementById('tx-modal-overlay').classList.add('hidden');
+          closeModalById('tx-modal-overlay');
           renderAll();
           showToast('내역이 삭제되었습니다.');
         });
@@ -2474,7 +2523,7 @@
         document.getElementById('btn-dropdown-new-group').addEventListener('click', openNewGroupModal);
         document.getElementById('btn-empty-create-group').addEventListener('click', openNewGroupModal);
         document.getElementById('btn-close-new-group-modal').addEventListener('click', () => {
-          document.getElementById('new-group-modal-overlay').classList.add('hidden');
+          closeModalById('new-group-modal-overlay');
         });
 
         document.getElementById('btn-new-group-next').addEventListener('click', () => {
@@ -2534,7 +2583,7 @@
           state.activeGroupId = newGrp.id;
           uiState.filterEvent = 'all';
           saveState();
-          document.getElementById('new-group-modal-overlay').classList.add('hidden');
+          closeModalById('new-group-modal-overlay');
           renderAll();
           showToast(`'${name}' 모임이 생성되었습니다. ('정기 모임' 기본 등록)`, 'success');
         });
@@ -2545,11 +2594,11 @@
           uiState.selectedMemberIdx = null;
           document.getElementById('member-name-input').value = '';
           renderMemberModalList();
-          document.getElementById('member-modal-overlay').classList.remove('hidden');
+          openModalById('member-modal-overlay');
         });
         document.getElementById('btn-close-member-modal').addEventListener('click', () => {
           uiState.selectedMemberIdx = null;
-          document.getElementById('member-modal-overlay').classList.add('hidden');
+          closeModalById('member-modal-overlay');
         });
         document.getElementById('btn-delete-member-header').addEventListener('click', async () => {
           if (uiState.isReadonlyMode) return;
@@ -2645,10 +2694,10 @@
         document.getElementById('btn-open-event-modal').addEventListener('click', () => {
           closeAllOverlays();
           renderEventModalList();
-          document.getElementById('event-modal-overlay').classList.remove('hidden');
+          openModalById('event-modal-overlay');
         });
         document.getElementById('btn-close-event-modal').addEventListener('click', () => {
-          document.getElementById('event-modal-overlay').classList.add('hidden');
+          closeModalById('event-modal-overlay');
         });
         document.getElementById('event-add-form').addEventListener('submit', (e) => {
           e.preventDefault();
@@ -2701,10 +2750,10 @@
           document.getElementById('notes-updated-at').textContent = group.notesUpdatedAt
             ? `최근 저장: ${formatFullDate(group.notesUpdatedAt)}`
             : '저장 기록 없음';
-          document.getElementById('notes-modal-overlay').classList.remove('hidden');
+          openModalById('notes-modal-overlay');
         });
         document.getElementById('btn-close-notes-modal').addEventListener('click', () => {
-          document.getElementById('notes-modal-overlay').classList.add('hidden');
+          closeModalById('notes-modal-overlay');
         });
         document.getElementById('btn-save-notes').addEventListener('click', () => {
           if (uiState.isReadonlyMode) return;
@@ -2714,26 +2763,26 @@
           group.memo = document.getElementById('notes-memo-input').value;
           group.notesUpdatedAt = new Date().toISOString();
           saveState();
-          document.getElementById('notes-modal-overlay').classList.add('hidden');
+          closeModalById('notes-modal-overlay');
           renderDrawer();
           showToast('모임 규칙과 메모가 저장되었습니다.', 'success');
         });
         document.getElementById('btn-copy-rules').addEventListener('click', async () => {
           const text = document.getElementById('notes-rules-input').value;
           if (!text.trim()) return;
-          await navigator.clipboard.writeText(text);
-          showToast('모임 규칙이 복사되었습니다.');
+          const copied = await copyTextSafely(text);
+          showToast(copied ? '모임 규칙이 복사되었습니다.' : '복사할 수 없습니다.');
         });
         document.getElementById('btn-copy-memo').addEventListener('click', async () => {
           const text = document.getElementById('notes-memo-input').value;
           if (!text.trim()) return;
-          await navigator.clipboard.writeText(text);
-          showToast('메모가 복사되었습니다.');
+          const copied = await copyTextSafely(text);
+          showToast(copied ? '메모가 복사되었습니다.' : '복사할 수 없습니다.');
         });
 
         // 스마트 자동 입력 모달
         document.getElementById('btn-close-smart-modal').addEventListener('click', () => {
-          document.getElementById('smart-modal-overlay').classList.add('hidden');
+          closeModalById('smart-modal-overlay');
         });
         document.getElementById('btn-analyze-smart-text').addEventListener('click', () => {
           const raw = document.getElementById('smart-text-input').value;
@@ -2788,14 +2837,14 @@
           uiState.smartPendingItems = [];
           document.getElementById('smart-text-input').value = '';
           renderSmartPendingList();
-          document.getElementById('smart-modal-overlay').classList.add('hidden');
+          closeModalById('smart-modal-overlay');
           renderAll();
           showToast(`${selected.length}건이 장부에 등록되었습니다.`, 'success');
         });
 
         // 설정 및 백업 · 복원 · 직전 상태 되돌리기 · 초기화
         document.getElementById('btn-close-settings-modal').addEventListener('click', () => {
-          document.getElementById('settings-modal-overlay').classList.add('hidden');
+          closeModalById('settings-modal-overlay');
         });
 
         document.getElementById('btn-export-single-group').addEventListener('click', () => {
@@ -2873,7 +2922,6 @@
               if (err.name === 'AbortError') return;
             }
           }
-          // PC 등 파일 공유를 지원하지 않는 환경에서는 일반 다운로드로 대체
           downloadJsonFile(payload, filename);
           showToast('현재 브라우저에서는 직접 공유가 지원되지 않아 파일로 저장했습니다.');
         });
@@ -2938,12 +2986,13 @@
             activeGroupId: snap.state.activeGroupId || null
           };
           saveState();
-          // 교차 보관 (실수로 되돌려도 다시 원복 가능)
-          localStorage.setItem(SNAPSHOT_KEY, JSON.stringify({
-            savedAt: new Date().toISOString(),
-            reason: '되돌리기 직전',
-            state: currentBackup
-          }));
+          try {
+            localStorage.setItem(SNAPSHOT_KEY, JSON.stringify({
+              savedAt: new Date().toISOString(),
+              reason: '되돌리기 직전',
+              state: currentBackup
+            }));
+          } catch (e) {}
           updateSnapshotButtonUI();
           closeAllOverlays();
           renderAll();
@@ -2968,7 +3017,7 @@
 
         // 정산서 카톡 보내기 · 공유 모달
         document.getElementById('btn-close-share-modal').addEventListener('click', () => {
-          document.getElementById('share-modal-overlay').classList.add('hidden');
+          closeModalById('share-modal-overlay');
         });
         document.getElementById('share-event-select').addEventListener('change', updateSharePreview);
         document.getElementById('btn-share-image').addEventListener('click', exportReportAsImage);
@@ -2978,16 +3027,16 @@
           if (!group) return;
           const ev = document.getElementById('share-event-select').value;
           const text = buildTextSummary(group, ev);
-          await navigator.clipboard.writeText(text);
-          showToast('정산 내역 텍스트가 복사되었습니다.', 'success');
+          const copied = await copyTextSafely(text);
+          showToast(copied ? '정산 내역 텍스트가 복사되었습니다.' : '텍스트 복사에 실패했습니다.', copied ? 'success' : 'error');
         });
         document.getElementById('btn-copy-readonly-link').addEventListener('click', async () => {
           const group = getActiveGroup();
           if (!group || !window.LZString) return;
           const compressed = LZString.compressToEncodedURIComponent(JSON.stringify(group));
           const url = `${window.location.origin}${window.location.pathname}#share=${compressed}`;
-          await navigator.clipboard.writeText(url);
-          showToast('읽기 전용 정산 링크가 복사되었습니다.', 'success');
+          const copied = await copyTextSafely(url);
+          showToast(copied ? '읽기 전용 정산 링크가 복사되었습니다.' : '링크 복사에 실패했습니다.', copied ? 'success' : 'error');
         });
       }
 
