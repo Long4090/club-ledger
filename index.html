@@ -862,6 +862,11 @@
     <div id="toast" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-[70] bg-slate-900/90 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg max-w-[90%] text-center whitespace-nowrap">
       알림 메시지
     </div>
+
+    <!-- 왼쪽→오른쪽 스와이프 뒤로가기 시각적 인디케이터 -->
+    <div id="swipe-back-indicator" class="pointer-events-none fixed left-0 top-1/2 -translate-y-1/2 -translate-x-full z-[65] w-10 h-10 rounded-r-full bg-slate-800/80 text-white shadow-lg flex items-center justify-center opacity-0 transition-colors duration-150">
+      <i class="fa-solid fa-chevron-left text-sm"></i>
+    </div>
   </div>
 
   <!-- 정산서 이미지/PDF 파일 생성용 오프스크린 렌더링 영역 -->
@@ -2645,11 +2650,212 @@
         closeConfirmModal();
         if (typeof cb === "function") cb();
       };
+
+      // 모든 모달의 바깥 빈 회색 영역 클릭 시 닫힘 버튼과 동일하게 닫기
+      const modalBackdropClosers = [
+        ["tx-modal-overlay", closeTxModal],
+        ["member-modal-overlay", closeMemberModal],
+        ["event-modal-overlay", closeEventModal],
+        ["notes-modal-overlay", closeNotesModal],
+        ["new-group-modal-overlay", closeNewGroupModal],
+        ["smart-modal-overlay", closeSmartModal],
+        ["settings-modal-overlay", closeSettingsModal],
+        ["share-modal-overlay", closeShareModal],
+        ["confirm-modal-overlay", closeConfirmModal],
+        ["rename-group-modal-overlay", () => {
+          document.getElementById("rename-group-modal-overlay").classList.add("hidden");
+        }]
+      ];
+
+      modalBackdropClosers.forEach(([overlayId, closeFn]) => {
+        const overlayEl = document.getElementById(overlayId);
+        if (!overlayEl) return;
+        overlayEl.addEventListener("click", (e) => {
+          if (e.target === overlayEl) {
+            blurActiveInput();
+            closeFn();
+          }
+        });
+      });
+    }
+
+    // =========================================================================
+    // 15. 모바일 스와이프 뒤로가기 (왼쪽 → 오른쪽)
+    // =========================================================================
+    function isElVisible(id) {
+      const el = document.getElementById(id);
+      return el && !el.classList.contains("hidden");
+    }
+
+    function canSwipeBack() {
+      const modalIds = [
+        "confirm-modal-overlay",
+        "rename-group-modal-overlay",
+        "tx-modal-overlay",
+        "member-modal-overlay",
+        "event-modal-overlay",
+        "notes-modal-overlay",
+        "new-group-modal-overlay",
+        "smart-modal-overlay",
+        "settings-modal-overlay",
+        "share-modal-overlay",
+        "group-dropdown-overlay"
+      ];
+      if (modalIds.some(isElVisible)) return true;
+      if (!isElVisible("drawer-overlay") && !isReadOnlyMode && appState.groups.length > 0) {
+        return true;
+      }
+      return false;
+    }
+
+    function goBackOneScreen() {
+      blurActiveInput();
+
+      // 1. 최상위 확인 / 이름변경 모달
+      if (isElVisible("confirm-modal-overlay")) {
+        closeConfirmModal();
+        return true;
+      }
+      if (isElVisible("rename-group-modal-overlay")) {
+        document.getElementById("rename-group-modal-overlay").classList.add("hidden");
+        return true;
+      }
+
+      // 2. 새 모임 만들기 (2단계 → 1단계 → 닫기)
+      if (isElVisible("new-group-modal-overlay")) {
+        if (isElVisible("new-group-step-2")) {
+          document.getElementById("new-group-step-2").classList.add("hidden");
+          document.getElementById("new-group-step-1").classList.remove("hidden");
+          document.getElementById("new-group-modal-title").textContent = "새 모임 만들기 (1/2)";
+        } else {
+          closeNewGroupModal();
+        }
+        return true;
+      }
+
+      // 3. 일반 모달들
+      const modalClosers = [
+        ["tx-modal-overlay", closeTxModal],
+        ["member-modal-overlay", closeMemberModal],
+        ["event-modal-overlay", closeEventModal],
+        ["notes-modal-overlay", closeNotesModal],
+        ["smart-modal-overlay", closeSmartModal],
+        ["settings-modal-overlay", closeSettingsModal],
+        ["share-modal-overlay", closeShareModal],
+        ["group-dropdown-overlay", closeGroupDropdown]
+      ];
+      for (const [id, closeFn] of modalClosers) {
+        if (isElVisible(id)) {
+          closeFn();
+          return true;
+        }
+      }
+
+      // 4. 메인 입출금 화면 → 이전 화면(내 모임 목록)으로 이동
+      if (!isElVisible("drawer-overlay") && !isReadOnlyMode && appState.groups.length > 0) {
+        openDrawer();
+        return true;
+      }
+
+      return false;
+    }
+
+    function setupSwipeNavigation() {
+      const shell = document.getElementById("app-shell");
+      const indicator = document.getElementById("swipe-back-indicator");
+      if (!shell || !indicator) return;
+
+      const SWIPE_THRESHOLD = 65;
+      let startX = 0;
+      let startY = 0;
+      let isTracking = false;
+      let isHorizontal = false;
+      let allowBack = false;
+      let allowDrawerClose = false;
+
+      function resetIndicator() {
+        indicator.style.transform = "translate(-100%, -50%)";
+        indicator.style.opacity = "0";
+        indicator.classList.remove("bg-[#1E88E5]");
+        indicator.classList.add("bg-slate-800/80");
+      }
+
+      shell.addEventListener("touchstart", (e) => {
+        if (e.touches.length !== 1) return;
+        const target = e.target;
+        // 입력란이나 텍스트 영역 조작 중에는 스와이프 무시
+        if (target && target.closest && target.closest("input, textarea, select")) {
+          isTracking = false;
+          return;
+        }
+        const touch = e.touches[0];
+        startX = touch.clientX;
+        startY = touch.clientY;
+        isTracking = true;
+        isHorizontal = false;
+        allowBack = canSwipeBack();
+        allowDrawerClose = isElVisible("drawer-overlay") && !isElVisible("confirm-modal-overlay") && !isElVisible("rename-group-modal-overlay");
+      }, { passive: true });
+
+      shell.addEventListener("touchmove", (e) => {
+        if (!isTracking || e.touches.length !== 1) return;
+        const touch = e.touches[0];
+        const dx = touch.clientX - startX;
+        const dy = touch.clientY - startY;
+
+        if (!isHorizontal) {
+          if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.35) {
+            isHorizontal = true;
+          } else if (Math.abs(dy) > 12) {
+            isTracking = false;
+            resetIndicator();
+            return;
+          }
+        }
+
+        if (isHorizontal && dx > 0 && allowBack) {
+          const progress = Math.min(dx / SWIPE_THRESHOLD, 1);
+          const offset = -100 + progress * 100;
+          indicator.style.transform = `translate(${offset}%, -50%)`;
+          indicator.style.opacity = String(0.25 + progress * 0.75);
+          if (dx >= SWIPE_THRESHOLD) {
+            indicator.classList.remove("bg-slate-800/80");
+            indicator.classList.add("bg-[#1E88E5]");
+          } else {
+            indicator.classList.remove("bg-[#1E88E5]");
+            indicator.classList.add("bg-slate-800/80");
+          }
+        }
+      }, { passive: true });
+
+      shell.addEventListener("touchend", (e) => {
+        if (!isTracking) return;
+        const touch = e.changedTouches && e.changedTouches[0];
+        if (touch && isHorizontal) {
+          const dx = touch.clientX - startX;
+          const dy = touch.clientY - startY;
+          if (dx >= SWIPE_THRESHOLD && Math.abs(dx) > Math.abs(dy) * 1.35 && allowBack) {
+            goBackOneScreen();
+          } else if (dx <= -SWIPE_THRESHOLD && Math.abs(dx) > Math.abs(dy) * 1.35 && allowDrawerClose) {
+            closeDrawer();
+          }
+        }
+        isTracking = false;
+        isHorizontal = false;
+        resetIndicator();
+      }, { passive: true });
+
+      shell.addEventListener("touchcancel", () => {
+        isTracking = false;
+        isHorizontal = false;
+        resetIndicator();
+      }, { passive: true });
     }
 
     function initApp() {
       loadState();
       bindEvents();
+      setupSwipeNavigation();
 
       const openedAsShared = enterReadOnlyModeFromHash(window.location.hash);
       renderAll();
