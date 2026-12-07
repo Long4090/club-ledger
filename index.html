@@ -1673,7 +1673,10 @@
         setTxTab(defaultType);
         memSelect.value = "";
         document.getElementById("tx-member-custom").value = "";
-        evSelect.value = (filterEventId !== "all" && filterEventId !== "none") ? filterEventId : "";
+        const regularEvent = (group.events || []).find(e => e.name.replace(/\s+/g, "") === "정기모임");
+        evSelect.value = (filterEventId !== "all" && filterEventId !== "none")
+          ? filterEventId
+          : (regularEvent ? regularEvent.id : "");
         document.getElementById("tx-date").value = getNowLocalISO();
         document.getElementById("tx-memo").value = "";
         deleteBtn.classList.add("hidden");
@@ -2653,7 +2656,7 @@
           id: generateId("grp"),
           name: tempNewGroupName,
           members: tempNewGroupMembers.map(name => ({ id: generateId("mem"), name })),
-          events: [],
+          events: [{ id: generateId("evt"), name: "정기 모임" }],
           transactions: []
         });
         appState.groups.push(newGroup);
