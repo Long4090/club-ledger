@@ -2483,7 +2483,25 @@
         document.body.addEventListener('click', async (e) => {
           const selectBtn = e.target.closest('[data-select-group]');
           if (selectBtn) {
-            state.activeGroupId = selectBtn.dataset.selectGroup;
+            const clickedGroupId = selectBtn.dataset.selectGroup;
+            const isFromDrawer = Boolean(selectBtn.closest('#drawer-group-list'));
+
+            if (isFromDrawer) {
+              if (state.activeGroupId === clickedGroupId) {
+                // 이미 선택된 모임을 한 번 더 클릭하면 서랍을 닫고 거래 내역 리스트로 이동
+                closeAllOverlays();
+                renderAll();
+              } else {
+                // 다른 모임을 선택하면 서랍을 유지한 채 아래 '현재 모임 관리' 데이터를 해당 모임으로 갱신
+                state.activeGroupId = clickedGroupId;
+                uiState.filterEvent = 'all';
+                saveState();
+                renderAll();
+              }
+              return;
+            }
+
+            state.activeGroupId = clickedGroupId;
             uiState.filterEvent = 'all';
             saveState();
             closeAllOverlays();
@@ -3048,6 +3066,7 @@
         function syncViewportHeight() {
           if (!window.visualViewport) return;
           const vv = window.visualViewport;
+          if (!vv.height || vv.height < 120) return;
           overlay.style.height = `${vv.height}px`;
           overlay.style.top = `${vv.offsetTop}px`;
           overlay.style.bottom = 'auto';
