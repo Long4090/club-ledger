@@ -1907,8 +1907,19 @@
           const amount = parseInt(amountMatch[1].replace(/,/g, ''), 10);
           if (!amount || amount <= 0) return;
 
-          const isExpense = /(출금|결제|지출|승인|이체출금|체크|카드)/.test(line) && !/(입금)/.test(line);
+/*          const isExpense = /(출금|결제|지출|승인|이체출금|체크|카드)/.test(line) && !/(입금)/.test(line);
           const type = isExpense ? 'expense' : 'income';
+*/
+
+          const isIncome = /(입금)/.test(line) && !/(출금|결제|지출|승인|이체출금|체크|카드)/.test(line);
+          const type = isIncome ? 'income' : 'expense';
+
+
+
+
+
+
+
 
           const cleaned = line
             .replace(/\[[^\]]+\]/g, ' ')
