@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -32,11 +33,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Noto+Sans+KR:wght@400;500&display=swap" rel="stylesheet" />
-  <!-- LZ-String (공유 링크 URL 압축용) -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/lz-string/1.5.0/lz-string.min.js"></script>
-  <!-- html2canvas & jsPDF (정산서 이미지/PDF 파일 직접 생성용) -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <!-- 외부 공유/출력 라이브러리 (defer로 앱 즉시 실행 보장) -->
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/lz-string/1.5.0/lz-string.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 
   <style>
     html {
@@ -330,9 +330,7 @@
     <!-- =================================================================== -->
     <div id="group-dropdown-overlay" class="hidden fixed inset-0 top-[61px] z-30 flex flex-col max-w-md mx-auto">
       <div id="group-dropdown-menu" class="bg-white border-b border-slate-200 shadow-xl rounded-b-2xl max-h-[60%] flex flex-col overflow-hidden animate-slide-down z-10">
-        <div id="header-dropdown-group-list" class="p-2.5 overflow-y-auto space-y-1 no-scrollbar">
-          <!-- JS로 렌더링 -->
-        </div>
+        <div id="header-dropdown-group-list" class="p-2.5 overflow-y-auto space-y-1 no-scrollbar"></div>
         <div class="px-3.5 py-2.5 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-2 shrink-0">
           <div class="text-[11px] text-slate-500">
             전체 잔액 합계 <span id="dropdown-total-balance" class="text-slate-800 ml-1">0원</span>
@@ -351,7 +349,7 @@
     <!-- =================================================================== -->
     <main id="main-content" class="flex-1 flex flex-col">
 
-      <!-- 접이식 검색 바 (헤더 검색 아이콘 클릭 시 표시) -->
+      <!-- 접이식 검색 바 -->
       <div id="header-search-bar" class="hidden px-3 pt-2 pb-0.5 shrink-0 animate-slide-down">
         <div class="flex items-center gap-1.5">
           <div class="relative flex-1">
@@ -370,13 +368,11 @@
       <!-- 필터 영역 -->
       <section class="px-3 pt-2 pb-2 shrink-0">
         <div class="flex items-center gap-1.5">
-          <!-- 입금/지출 필터 탭 -->
           <div class="flex bg-slate-200/70 p-0.5 rounded-xl shrink-0">
             <button type="button" data-filter-type="all" class="filter-type-btn px-2.5 py-1 rounded-lg text-[11px] font-normal transition bg-white text-slate-800 shadow-sm">전체</button>
             <button type="button" data-filter-type="income" class="filter-type-btn px-2.5 py-1 rounded-lg text-[11px] font-normal transition text-slate-500">입금</button>
             <button type="button" data-filter-type="expense" class="filter-type-btn px-2.5 py-1 rounded-lg text-[11px] font-normal transition text-slate-500">지출</button>
           </div>
-          <!-- 이벤트 필터 -->
           <select id="filter-event-select" class="flex-1 min-w-0 bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-[11px] font-normal text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#1E88E5]/30">
             <option value="all">전체 이벤트</option>
           </select>
@@ -384,13 +380,10 @@
       </section>
 
       <!-- 거래 내역 리스트 -->
-      <section id="tx-list-container" class="flex-1 px-3 pb-4 space-y-1.5">
-        <!-- JS로 렌더링 -->
-      </section>
+      <section id="tx-list-container" class="flex-1 px-3 pb-4 space-y-1.5"></section>
 
-      <!-- 하단 통합 고정 영역 (전체 기준 요약 + 입력 버튼 바 · 겹침 방지) -->
+      <!-- 하단 통합 고정 영역 (전체 기준 요약 + 입력 버튼 바) -->
       <div id="bottom-dock" class="sticky bottom-0 shrink-0 z-20 bg-white/95 backdrop-blur-md border-t border-slate-200/80 shadow-[0_-4px_12px_-4px_rgba(15,23,42,0.06)]">
-        <!-- 전체 기준 요약 -->
         <section class="px-2.5 pt-1.5 pb-1.5">
           <div class="flex items-center justify-between px-1 mb-1">
             <span class="text-[10.5px] font-normal text-slate-500 truncate" id="summary-scope-badge">전체 기준 요약</span>
@@ -412,7 +405,6 @@
           </div>
         </section>
 
-        <!-- 하단 입력 바 (+ 입금 / - 지출 / 스마트) -->
         <div id="bottom-action-bar" class="border-t border-slate-200/70 px-2.5 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] grid grid-cols-3 gap-1.5">
           <button type="button" id="btn-open-income-modal" class="w-full py-2 bg-rose-100 hover:bg-rose-200/80 active:bg-rose-200 text-rose-700 border border-rose-200/80 font-normal text-xs rounded-xl shadow-sm transition flex items-center justify-center gap-1">
             <i class="fa-solid fa-plus text-[11px]"></i>
@@ -460,7 +452,6 @@
     <div id="drawer-overlay" class="hidden fixed inset-0 bg-black/50 z-40 flex justify-center animate-fade-in">
       <div class="w-full max-w-md h-full flex">
         <aside class="w-[84%] max-w-[320px] h-full bg-white shadow-2xl flex flex-col overflow-hidden animate-slide-right">
-          <!-- 서랍 헤더 -->
           <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between shrink-0">
             <div class="flex items-center gap-2">
               <div class="w-8 h-8 rounded-xl bg-blue-50 text-[#1E88E5] flex items-center justify-center">
@@ -473,9 +464,7 @@
             </button>
           </div>
 
-          <!-- 서랍 스크롤 본문 -->
           <div class="flex-1 min-h-0 overflow-y-auto overscroll-y-contain p-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-5 no-scrollbar">
-            <!-- 모임 목록 섹션 -->
             <div>
               <div class="flex items-center justify-between mb-2 px-1">
                 <span class="text-[11px] font-normal text-slate-400 uppercase tracking-wider">모임 선택</span>
@@ -483,19 +472,15 @@
                   <i class="fa-solid fa-plus text-[10px]"></i> 새 모임
                 </button>
               </div>
-              <div id="drawer-group-list" class="space-y-1.5">
-                <!-- JS 렌더링 -->
-              </div>
+              <div id="drawer-group-list" class="space-y-1.5"></div>
             </div>
 
-            <!-- 현재 모임 관리 섹션 -->
             <div id="drawer-current-group-menu" class="pt-3 border-t border-slate-100 space-y-2">
               <div class="flex items-center justify-between gap-2 px-1 mb-2">
                 <span class="text-[11px] font-normal text-slate-400 uppercase tracking-wider shrink-0">현재 모임 관리</span>
                 <span id="drawer-current-group-name" class="text-[11px] font-normal text-[#1E88E5] truncate"></span>
               </div>
 
-              <!-- 회원 명단 관리 -->
               <button type="button" id="btn-open-member-modal" class="w-full flex items-center justify-between p-3 rounded-xl bg-slate-50 hover:bg-slate-100 active:bg-slate-200/70 transition text-left border border-slate-100">
                 <div class="flex items-center gap-3 min-w-0">
                   <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
@@ -509,7 +494,6 @@
                 <i class="fa-solid fa-chevron-right text-xs text-slate-400 shrink-0"></i>
               </button>
 
-              <!-- 이벤트 관리 -->
               <button type="button" id="btn-open-event-modal" class="w-full flex items-center justify-between p-3 rounded-xl bg-slate-50 hover:bg-slate-100 active:bg-slate-200/70 transition text-left border border-slate-100">
                 <div class="flex items-center gap-3 min-w-0">
                   <div class="w-8 h-8 rounded-lg bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
@@ -523,7 +507,6 @@
                 <i class="fa-solid fa-chevron-right text-xs text-slate-400 shrink-0"></i>
               </button>
 
-              <!-- 모임 규칙 · 메모 -->
               <button type="button" id="btn-open-notes-modal" class="w-full flex items-center justify-between p-3 rounded-xl bg-slate-50 hover:bg-slate-100 active:bg-slate-200/70 transition text-left border border-slate-100">
                 <div class="flex items-center gap-3 min-w-0">
                   <div class="w-8 h-8 rounded-lg bg-violet-100 text-violet-600 flex items-center justify-center shrink-0">
@@ -537,7 +520,6 @@
                 <i class="fa-solid fa-chevron-right text-xs text-slate-400 shrink-0"></i>
               </button>
 
-              <!-- 정산서 카톡 보내기 · 공유 -->
               <button type="button" id="btn-open-share-drawer" class="w-full flex items-center justify-between p-3 rounded-xl bg-blue-50/70 hover:bg-blue-100/70 active:bg-blue-100 transition text-left border border-blue-100">
                 <div class="flex items-center gap-3 min-w-0">
                   <div class="w-8 h-8 rounded-lg bg-blue-100 text-[#1E88E5] flex items-center justify-center shrink-0">
@@ -552,7 +534,6 @@
               </button>
             </div>
 
-            <!-- 전체 모임 잔액 합계 -->
             <div class="pt-3 border-t border-slate-100">
               <div class="bg-slate-800 text-white rounded-2xl p-3.5 shadow-sm">
                 <div class="flex items-center justify-between mb-1">
@@ -597,25 +578,21 @@
         <form id="tx-form" class="p-5 pb-44 flex-1 min-h-0 overflow-y-auto overscroll-y-contain space-y-4 no-scrollbar" style="-webkit-overflow-scrolling: touch;">
           <input type="hidden" id="tx-edit-id" value="" />
 
-          <!-- 입금 / 지출 탭 -->
           <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl">
             <button type="button" id="tx-tab-income" class="py-2 rounded-lg text-sm font-normal transition bg-rose-100 text-rose-700 border border-rose-200/80 shadow-sm">입금 (+)</button>
             <button type="button" id="tx-tab-expense" class="py-2 rounded-lg text-sm font-normal transition text-slate-500">지출 (-)</button>
           </div>
 
-          <!-- 금액 -->
           <div>
             <label class="block text-xs font-normal text-slate-600 mb-1.5">금액 (원)</label>
             <input type="text" id="tx-amount" inputmode="numeric" autocomplete="off" required placeholder="예: 30,000" class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-base font-normal text-slate-800 tabular-nums focus:outline-none focus:ring-2 focus:ring-[#1E88E5]/30" />
           </div>
 
-          <!-- 내역 설명 -->
           <div>
             <label class="block text-xs font-normal text-slate-600 mb-1.5">내역 <span class="text-slate-400 font-normal">(미입력 시 자동 입력)</span></label>
             <input type="text" id="tx-description" placeholder="예: 회비 납입 / 식대 결제" class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1E88E5]/30" />
           </div>
 
-          <!-- 입금 회원 선택 (입금 탭일 때만 표시) -->
           <div id="tx-member-wrap">
             <label class="block text-xs font-normal text-slate-600 mb-1.5">입금 회원</label>
             <div class="flex gap-2">
@@ -626,7 +603,6 @@
             <input type="text" id="tx-member-custom" placeholder="목록에 없는 이름이면 직접 입력" class="mt-2 w-full border border-slate-200 rounded-xl px-3.5 py-2 text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#1E88E5]/30" />
           </div>
 
-          <!-- 이벤트 선택 -->
           <div>
             <label class="block text-xs font-normal text-slate-600 mb-1.5">이벤트 분류</label>
             <select id="tx-event-select" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-[#1E88E5]/30">
@@ -634,13 +610,11 @@
             </select>
           </div>
 
-          <!-- 날짜 및 시간 -->
           <div>
             <label class="block text-xs font-normal text-slate-600 mb-1.5">일시</label>
             <input type="datetime-local" id="tx-date" required class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1E88E5]/30" />
           </div>
 
-          <!-- 간단한 메모 -->
           <div>
             <label class="block text-xs font-normal text-slate-600 mb-1.5">간단한 메모 <span class="text-slate-400 font-normal">(선택)</span></label>
             <textarea id="tx-memo" rows="2" placeholder="예: 영수증 보관, 계좌이체 확인, 비고 등" class="w-full border border-slate-200 rounded-xl p-3.5 py-2.5 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1E88E5]/30 resize-none"></textarea>
@@ -650,7 +624,7 @@
     </div>
 
     <!-- =================================================================== -->
-    <!-- 모달 2: 회원 명단 관리 (연속 입력 지원) -->
+    <!-- 모달 2: 회원 명단 관리 -->
     <!-- =================================================================== -->
     <div id="member-modal-overlay" class="hidden fixed inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center animate-fade-in">
       <div class="w-full max-w-md sm:w-[92%] max-h-[88dvh] bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-slide-up">
@@ -679,9 +653,7 @@
           <p class="text-[11px] text-slate-400 mt-1.5 px-1">저장하기를 누르면 다음 회원을 연속 입력할 수 있고, 아래 이름을 눌러 삭제할 수 있습니다.</p>
         </div>
 
-        <div id="member-list" class="p-4 flex-1 overflow-y-auto overscroll-y-contain space-y-2 no-scrollbar">
-          <!-- JS 렌더링 -->
-        </div>
+        <div id="member-list" class="p-4 flex-1 overflow-y-auto overscroll-y-contain space-y-2 no-scrollbar"></div>
       </div>
     </div>
 
@@ -709,9 +681,7 @@
           </form>
         </div>
 
-        <div id="event-list" class="p-4 flex-1 overflow-y-auto overscroll-y-contain space-y-2 no-scrollbar">
-          <!-- JS 렌더링 -->
-        </div>
+        <div id="event-list" class="p-4 flex-1 overflow-y-auto overscroll-y-contain space-y-2 no-scrollbar"></div>
       </div>
     </div>
 
@@ -734,7 +704,6 @@
         </div>
 
         <div class="p-5 flex-1 overflow-y-auto overscroll-y-contain space-y-4 no-scrollbar">
-          <!-- 모임 규칙 -->
           <div>
             <div class="flex items-center justify-between mb-1.5">
               <label class="text-xs font-normal text-slate-700">모임 규칙 (회칙)</label>
@@ -745,7 +714,6 @@
             <textarea id="notes-rules-input" rows="5" placeholder="예: 매월 1일 회비 3만원 납부&#10;경조사 지원 기준 등 모임 규칙을 적어두세요." class="w-full border border-slate-200 rounded-xl p-3 text-xs sm:text-sm text-slate-700 leading-relaxed focus:outline-none focus:ring-2 focus:ring-violet-500/30"></textarea>
           </div>
 
-          <!-- 자유 메모 -->
           <div>
             <div class="flex items-center justify-between mb-1.5">
               <label class="text-xs font-normal text-slate-700">자유 메모 (계좌번호, 공지 등)</label>
@@ -777,7 +745,6 @@
           </button>
         </div>
 
-        <!-- 1단계: 모임 이름 -->
         <div id="new-group-step-1" class="p-5 space-y-4">
           <div>
             <label class="block text-xs font-normal text-slate-600 mb-1.5">모임 이름</label>
@@ -788,7 +755,6 @@
           </button>
         </div>
 
-        <!-- 2단계: 초기 회원 등록 (연속 입력 지원) -->
         <div id="new-group-step-2" class="hidden p-5 flex-1 flex flex-col overflow-hidden space-y-3">
           <div class="text-xs text-slate-500">
             함께할 회원을 미리 등록하세요. (나중에도 추가할 수 있습니다.)
@@ -797,9 +763,7 @@
             <input type="text" id="new-group-member-input" placeholder="회원 이름 입력 후 추가..." autocomplete="off" class="flex-1 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1E88E5]/30" />
             <button type="submit" class="px-4 py-2.5 bg-slate-800 hover:bg-slate-900 text-white font-normal text-sm rounded-xl shrink-0">추가</button>
           </form>
-          <div id="new-group-member-chips" class="flex-1 overflow-y-auto overscroll-y-contain flex flex-wrap content-start gap-2 py-1 no-scrollbar min-h-[80px]">
-            <!-- 칩 렌더링 -->
-          </div>
+          <div id="new-group-member-chips" class="flex-1 overflow-y-auto overscroll-y-contain flex flex-wrap content-start gap-2 py-1 no-scrollbar min-h-[80px]"></div>
           <div class="flex gap-2 pt-2 shrink-0">
             <button type="button" id="btn-new-group-back" class="px-4 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-normal text-sm rounded-xl transition">이전</button>
             <button type="button" id="btn-new-group-finish" class="flex-1 py-3 bg-[#1E88E5] hover:bg-blue-600 text-white font-normal text-sm rounded-xl shadow-sm transition">모임 생성 완료</button>
@@ -809,7 +773,7 @@
     </div>
 
     <!-- =================================================================== -->
-    <!-- 모달 6: 스마트 자동 입력 (문자/카톡 내역 자동 분석) -->
+    <!-- 모달 6: 스마트 자동 입력 -->
     <!-- =================================================================== -->
     <div id="smart-modal-overlay" class="hidden fixed inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center animate-fade-in">
       <div class="w-full max-w-md sm:w-[92%] max-h-[90dvh] bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-slide-up">
@@ -840,15 +804,12 @@
             </div>
           </div>
 
-          <!-- 분석 결과 대기 목록 -->
           <div id="smart-pending-section" class="hidden space-y-2 pt-2 border-t border-slate-100">
             <div class="flex items-center justify-between">
               <span class="text-xs font-normal text-slate-700">추출된 내역 (<span id="smart-pending-count">0</span>건)</span>
               <button type="button" id="btn-clear-smart-pending" class="text-[11px] font-normal text-slate-400 hover:text-slate-600">비우기</button>
             </div>
-            <div id="smart-pending-list" class="space-y-2">
-              <!-- JS 렌더링 -->
-            </div>
+            <div id="smart-pending-list" class="space-y-2"></div>
             <button type="button" id="btn-approve-smart-items" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-normal text-sm rounded-xl shadow-sm transition">
               선택한 내역 장부에 일괄 등록
             </button>
@@ -858,7 +819,7 @@
     </div>
 
     <!-- =================================================================== -->
-    <!-- 모달 7: 설정 및 백업 / 복원 / 완전 삭제 리셋 -->
+    <!-- 모달 7: 설정 및 백업 / 복원 / 초기화 -->
     <!-- =================================================================== -->
     <div id="settings-modal-overlay" class="hidden fixed inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center animate-fade-in">
       <div class="w-full max-w-md sm:w-[92%] max-h-[90dvh] bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-slide-up">
@@ -873,7 +834,6 @@
         </div>
 
         <div class="p-5 flex-1 overflow-y-auto overscroll-y-contain space-y-4 no-scrollbar">
-          <!-- 현재 모임 개별 내보내기 / 가져오기 -->
           <div class="p-4 bg-blue-50/60 border border-blue-100 rounded-2xl space-y-2.5">
             <div class="text-xs font-normal text-blue-900 flex items-center gap-1.5">
               <i class="fa-solid fa-folder-open text-[#1E88E5]"></i>
@@ -895,7 +855,6 @@
             </div>
           </div>
 
-          <!-- 전체 데이터 백업 / 복원 -->
           <div class="p-4 bg-slate-50 border border-slate-200/80 rounded-2xl space-y-2.5">
             <div class="text-xs font-normal text-slate-800 flex items-center gap-1.5">
               <i class="fa-solid fa-database text-slate-600"></i>
@@ -929,7 +888,6 @@
             </div>
           </div>
 
-          <!-- 전체 모임 완전 삭제 (빈 상태로 리셋) -->
           <div class="p-4 bg-rose-50/70 border border-rose-200 rounded-2xl space-y-2.5">
             <div class="text-xs font-normal text-rose-800 flex items-center gap-1.5">
               <i class="fa-solid fa-triangle-exclamation text-rose-600"></i>
@@ -948,7 +906,7 @@
     </div>
 
     <!-- =================================================================== -->
-    <!-- 모달 8: 정산서 카톡 보내기 · 공유 (이미지/PDF/텍스트/링크) -->
+    <!-- 모달 8: 정산서 카톡 보내기 · 공유 -->
     <!-- =================================================================== -->
     <div id="share-modal-overlay" class="hidden fixed inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center animate-fade-in">
       <div class="w-full max-w-md sm:w-[92%] max-h-[92dvh] bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-slide-up">
@@ -963,7 +921,6 @@
         </div>
 
         <div class="p-5 flex-1 overflow-y-auto overscroll-y-contain space-y-4 no-scrollbar">
-          <!-- 정산 대상 이벤트 선택 -->
           <div>
             <label class="block text-xs font-normal text-slate-600 mb-1.5">정산서 범위 선택</label>
             <select id="share-event-select" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-normal text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-[#1E88E5]/30">
@@ -971,7 +928,6 @@
             </select>
           </div>
 
-          <!-- 정산서 요약 미리보기 -->
           <div id="share-preview-card" class="p-4 bg-slate-50 border border-slate-200/80 rounded-2xl space-y-2 text-xs">
             <div class="flex items-center justify-between border-b border-slate-200/70 pb-2">
               <span id="share-preview-title" class="font-normal text-slate-800 text-sm">모임 정산서</span>
@@ -993,7 +949,6 @@
             </div>
           </div>
 
-          <!-- 이미지 / PDF 정산서 생성 -->
           <div class="space-y-2">
             <button type="button" id="btn-share-image" class="w-full py-3 px-4 bg-[#FEE500] hover:brightness-95 text-slate-900 font-normal text-sm rounded-xl shadow-sm transition flex items-center justify-center gap-2">
               <i class="fa-solid fa-comment text-base"></i>
@@ -1011,7 +966,6 @@
             </div>
           </div>
 
-          <!-- 읽기 전용 웹 링크 공유 -->
           <div class="p-3.5 bg-indigo-50 border border-indigo-200 rounded-2xl space-y-2">
             <div class="text-xs font-normal text-indigo-700 flex items-center gap-1.5">
               <i class="fa-solid fa-link"></i>
@@ -1030,7 +984,7 @@
     </div>
 
     <!-- =================================================================== -->
-    <!-- 커스텀 확인/알림 모달 (alert / confirm 대체) -->
+    <!-- 커스텀 확인/알림 모달 -->
     <!-- =================================================================== -->
     <div id="custom-dialog-overlay" class="hidden fixed inset-0 bg-black/50 z-[60] flex items-center justify-center p-5 animate-fade-in">
       <div class="w-full max-w-[310px] bg-white rounded-2xl shadow-2xl p-5 space-y-4 animate-slide-up">
@@ -1051,7 +1005,7 @@
     </div>
 
     <!-- =================================================================== -->
-    <!-- 스와이프 뒤로가기 / 종료 인디케이터 및 토스트 메시지 -->
+    <!-- 스와이프 인디케이터 및 토스트 메시지 -->
     <!-- =================================================================== -->
     <div id="swipe-edge-indicator" class="hidden fixed left-3 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-slate-800/90 text-white shadow-xl flex items-center justify-center z-50 pointer-events-none transition-transform duration-150">
       <i id="swipe-edge-icon" class="fa-solid fa-arrow-left text-base"></i>
@@ -1067,16 +1021,20 @@
     (function () {
       'use strict';
 
-      // =====================================================================
-      // 상수 및 스토리지 키 정의
-      // =====================================================================
       const STORAGE_KEY = 'club_ledger_app_state_v2';
       const SNAPSHOT_KEY = 'club_ledger_prev_snapshot_v1';
       const AUTO_BACKUP_PREF_KEY = 'club_ledger_auto_backup_exit_v1';
       const DEFAULT_EVENT_NAME = '정기 모임';
       const DEFAULT_INCOME_DESC = '회비 납입';
 
-      // 안전한 localStorage 헬퍼
+      // 안전한 이벤트 연결 헬퍼 (요소 누락 시에도 앱 전체가 멈추지 않음)
+      function safeOn(id, event, handler) {
+        const el = document.getElementById(id);
+        if (el) {
+          el.addEventListener(event, handler);
+        }
+      }
+
       function safeGetStorage(key) {
         try {
           return window.localStorage.getItem(key);
@@ -1084,6 +1042,7 @@
           return null;
         }
       }
+
       function safeSetStorage(key, value) {
         try {
           window.localStorage.setItem(key, value);
@@ -1093,19 +1052,16 @@
         }
       }
 
-      // =====================================================================
-      // 앱 상태 관리
-      // =====================================================================
       let state = {
         groups: [],
         activeGroupId: null
       };
 
       let uiState = {
-        filterType: 'all',     // 'all' | 'income' | 'expense'
-        filterEvent: 'all',    // 'all' | eventName
+        filterType: 'all',
+        filterEvent: 'all',
         searchQuery: '',
-        txFormType: 'income',  // 'income' | 'expense'
+        txFormType: 'income',
         selectedMemberIdx: null,
         newGroupMembers: [],
         smartPendingItems: [],
@@ -1113,11 +1069,8 @@
         readonlyGroup: null
       };
 
-      // =====================================================================
-      // 유틸리티 함수
-      // =====================================================================
-      function generateId(prefix = 'id') {
-        return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      function generateId(prefix) {
+        return (prefix || 'id') + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
       }
 
       function formatCurrency(amount) {
@@ -1138,30 +1091,30 @@
 
       function getNowLocalInputStr() {
         const now = new Date();
-        const pad = (n) => String(n).padStart(2, '0');
-        return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
+        const pad = function (n) { return String(n).padStart(2, '0'); };
+        return now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate()) + 'T' + pad(now.getHours()) + ':' + pad(now.getMinutes());
       }
 
       function formatDisplayDate(isoStr) {
         if (!isoStr) return '';
         const d = new Date(isoStr);
         if (isNaN(d.getTime())) return isoStr;
-        const pad = (n) => String(n).padStart(2, '0');
-        return `${pad(d.getMonth() + 1)}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+        const pad = function (n) { return String(n).padStart(2, '0'); };
+        return pad(d.getMonth() + 1) + '.' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
       }
 
       function formatFullDate(isoStr) {
         if (!isoStr) return '';
         const d = new Date(isoStr);
         if (isNaN(d.getTime())) return isoStr;
-        const pad = (n) => String(n).padStart(2, '0');
-        return `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+        const pad = function (n) { return String(n).padStart(2, '0'); };
+        return d.getFullYear() + '.' + pad(d.getMonth() + 1) + '.' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
       }
 
       function getTimestampFilename() {
         const now = new Date();
-        const pad = (n) => String(n).padStart(2, '0');
-        return `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+        const pad = function (n) { return String(n).padStart(2, '0'); };
+        return String(now.getFullYear()) + pad(now.getMonth() + 1) + pad(now.getDate()) + '_' + pad(now.getHours()) + pad(now.getMinutes()) + pad(now.getSeconds());
       }
 
       function escapeHtml(str) {
@@ -1195,7 +1148,7 @@
         }
       }
 
-      function showToast(message, type = 'info') {
+      function showToast(message, type) {
         const container = document.getElementById('toast-container');
         if (!container) return;
         const el = document.createElement('div');
@@ -1204,18 +1157,25 @@
           : type === 'success'
             ? 'bg-emerald-600 text-white'
             : 'bg-slate-800/95 text-white';
-        el.className = `${bgClass} px-4 py-2.5 rounded-2xl shadow-xl text-xs font-normal tracking-tight animate-slide-up text-center`;
+        el.className = bgClass + ' px-4 py-2.5 rounded-2xl shadow-xl text-xs font-normal tracking-tight animate-slide-up text-center';
         el.textContent = message;
         container.appendChild(el);
-        setTimeout(() => {
+        setTimeout(function () {
           el.style.opacity = '0';
           el.style.transition = 'opacity 0.25s ease';
-          setTimeout(() => el.remove(), 260);
+          setTimeout(function () { el.remove(); }, 260);
         }, 2400);
       }
 
-      function showDialog({ title = '안내', message = '', confirmText = '확인', cancelText = '취소', showCancel = true, danger = false }) {
-        return new Promise((resolve) => {
+      function showDialog(opts) {
+        const title = opts.title || '안내';
+        const message = opts.message || '';
+        const confirmText = opts.confirmText || '확인';
+        const cancelText = opts.cancelText || '취소';
+        const showCancel = opts.showCancel !== undefined ? opts.showCancel : true;
+        const danger = Boolean(opts.danger);
+
+        return new Promise(function (resolve) {
           const overlay = document.getElementById('custom-dialog-overlay');
           const titleEl = document.getElementById('custom-dialog-title');
           const msgEl = document.getElementById('custom-dialog-message');
@@ -1228,11 +1188,8 @@
           confirmBtn.textContent = confirmText;
           cancelBtn.textContent = cancelText;
 
-          if (showCancel) {
-            cancelBtn.classList.remove('hidden');
-          } else {
-            cancelBtn.classList.add('hidden');
-          }
+          if (showCancel) cancelBtn.classList.remove('hidden');
+          else cancelBtn.classList.add('hidden');
 
           if (danger) {
             confirmBtn.className = 'px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs rounded-xl transition';
@@ -1247,16 +1204,16 @@
           overlay.classList.remove('hidden');
           updateBodyScrollLock();
 
-          const cleanup = (result) => {
+          function cleanup(result) {
             overlay.classList.add('hidden');
             updateBodyScrollLock();
             confirmBtn.removeEventListener('click', onConfirm);
             cancelBtn.removeEventListener('click', onCancel);
             resolve(result);
-          };
+          }
 
-          const onConfirm = () => cleanup(true);
-          const onCancel = () => cleanup(false);
+          function onConfirm() { cleanup(true); }
+          function onCancel() { cleanup(false); }
 
           confirmBtn.addEventListener('click', onConfirm);
           cancelBtn.addEventListener('click', onCancel);
@@ -1274,11 +1231,11 @@
         }
       }
 
-      function saveSnapshot(reason = '수동/자동 보관') {
+      function saveSnapshot(reason) {
         try {
           const payload = {
             savedAt: new Date().toISOString(),
-            reason,
+            reason: reason || '수동/자동 보관',
             state: JSON.parse(JSON.stringify(state))
           };
           safeSetStorage(SNAPSHOT_KEY, JSON.stringify(payload));
@@ -1304,7 +1261,7 @@
         if (snap && snap.savedAt) {
           btn.disabled = false;
           btn.classList.remove('opacity-50');
-          label.textContent = `직전 상태로 되돌리기 (${formatDisplayDate(snap.savedAt)})`;
+          label.textContent = '직전 상태로 되돌리기 (' + formatDisplayDate(snap.savedAt) + ')';
         } else {
           btn.disabled = true;
           btn.classList.add('opacity-50');
@@ -1312,11 +1269,41 @@
         }
       }
 
+      function normalizeGroup(g) {
+        const events = Array.isArray(g.events) ? g.events.slice() : [];
+        if (!events.includes(DEFAULT_EVENT_NAME)) {
+          events.unshift(DEFAULT_EVENT_NAME);
+        }
+        return {
+          id: g.id || generateId('grp'),
+          name: g.name || '이름 없는 모임',
+          members: Array.isArray(g.members) ? g.members : [],
+          events: events,
+          transactions: Array.isArray(g.transactions) ? g.transactions : [],
+          rules: typeof g.rules === 'string' ? g.rules : '',
+          memo: typeof g.memo === 'string' ? g.memo : '',
+          notesUpdatedAt: g.notesUpdatedAt || ''
+        };
+      }
+
+      function createGroupObject(name, members) {
+        return {
+          id: generateId('grp'),
+          name: String(name || '').trim(),
+          members: Array.isArray(members) ? members.slice() : [],
+          events: [DEFAULT_EVENT_NAME],
+          transactions: [],
+          rules: '',
+          memo: '',
+          notesUpdatedAt: ''
+        };
+      }
+
       function loadState() {
         if (window.location.hash && window.location.hash.startsWith('#share=')) {
           try {
             const compressed = window.location.hash.slice(7);
-            const jsonStr = window.LZString ? LZString.decompressFromEncodedURIComponent(compressed) : null;
+            const jsonStr = window.LZString ? window.LZString.decompressFromEncodedURIComponent(compressed) : null;
             if (jsonStr) {
               const parsed = JSON.parse(jsonStr);
               if (parsed && parsed.name) {
@@ -1346,42 +1333,12 @@
         saveState();
       }
 
-      function normalizeGroup(g) {
-        const events = Array.isArray(g.events) ? [...g.events] : [];
-        if (!events.includes(DEFAULT_EVENT_NAME)) {
-          events.unshift(DEFAULT_EVENT_NAME);
-        }
-        return {
-          id: g.id || generateId('grp'),
-          name: g.name || '이름 없는 모임',
-          members: Array.isArray(g.members) ? g.members : [],
-          events,
-          transactions: Array.isArray(g.transactions) ? g.transactions : [],
-          rules: typeof g.rules === 'string' ? g.rules : '',
-          memo: typeof g.memo === 'string' ? g.memo : '',
-          notesUpdatedAt: g.notesUpdatedAt || ''
-        };
-      }
-
-      function createGroupObject(name, members = []) {
-        return {
-          id: generateId('grp'),
-          name: name.trim(),
-          members: [...members],
-          events: [DEFAULT_EVENT_NAME],
-          transactions: [],
-          rules: '',
-          memo: '',
-          notesUpdatedAt: ''
-        };
-      }
-
       function getActiveGroup() {
         if (uiState.isReadonlyMode && uiState.readonlyGroup) {
           return uiState.readonlyGroup;
         }
         if (!state.groups.length) return null;
-        let grp = state.groups.find((g) => g.id === state.activeGroupId);
+        let grp = state.groups.find(function (g) { return g.id === state.activeGroupId; });
         if (!grp) {
           grp = state.groups[0];
           state.activeGroupId = grp.id;
@@ -1389,28 +1346,26 @@
         return grp;
       }
 
-      function calcGroupSummary(group, eventFilter = 'all') {
+      function calcGroupSummary(group, eventFilter) {
+        const filter = eventFilter || 'all';
         if (!group) return { income: 0, expense: 0, balance: 0, count: 0 };
         let income = 0;
         let expense = 0;
         let count = 0;
-        (group.transactions || []).forEach((tx) => {
-          if (eventFilter !== 'all' && (tx.event || '') !== eventFilter) return;
+        (group.transactions || []).forEach(function (tx) {
+          if (filter !== 'all' && (tx.event || '') !== filter) return;
           const amt = Number(tx.amount) || 0;
           if (tx.type === 'income') income += amt;
           else if (tx.type === 'expense') expense += amt;
           count++;
         });
-        return {
-          income,
-          expense,
-          balance: income - expense,
-          count
-        };
+        return { income: income, expense: expense, balance: income - expense, count: count };
       }
 
       function calcAllGroupsTotalBalance() {
-        return state.groups.reduce((sum, g) => sum + calcGroupSummary(g, 'all').balance, 0);
+        return state.groups.reduce(function (sum, g) {
+          return sum + calcGroupSummary(g, 'all').balance;
+        }, 0);
       }
 
       // =====================================================================
@@ -1419,12 +1374,12 @@
       function renderAll() {
         try {
           const group = getActiveGroup();
-
           const readonlyBanner = document.getElementById('readonly-banner');
           const bottomActionBar = document.getElementById('bottom-action-bar');
+
           if (uiState.isReadonlyMode) {
             readonlyBanner.classList.remove('hidden');
-            document.getElementById('readonly-banner-text').textContent = `[읽기 전용] ${group ? group.name : '공유 장부'}`;
+            document.getElementById('readonly-banner-text').textContent = '[읽기 전용] ' + (group ? group.name : '공유 장부');
             bottomActionBar.classList.add('hidden');
           } else {
             readonlyBanner.classList.add('hidden');
@@ -1466,8 +1421,8 @@
         const prevVal = uiState.filterEvent;
         const events = group.events || [];
         let html = '<option value="all">전체 이벤트</option>';
-        events.forEach((ev) => {
-          html += `<option value="${escapeHtml(ev)}">${escapeHtml(ev)}</option>`;
+        events.forEach(function (ev) {
+          html += '<option value="' + escapeHtml(ev) + '">' + escapeHtml(ev) + '</option>';
         });
         select.innerHTML = html;
         if (prevVal === 'all' || events.includes(prevVal)) {
@@ -1488,8 +1443,8 @@
         const isEventFiltered = uiState.filterEvent !== 'all';
         const stats = calcGroupSummary(group, uiState.filterEvent);
 
-        scopeBadge.textContent = isEventFiltered ? `[${uiState.filterEvent}] 기준 요약` : '전체 기준 요약';
-        countEl.textContent = `총 ${stats.count}건`;
+        scopeBadge.textContent = isEventFiltered ? '[' + uiState.filterEvent + '] 기준 요약' : '전체 기준 요약';
+        countEl.textContent = '총 ' + stats.count + '건';
         incomeEl.textContent = formatCurrency(stats.income);
         expenseEl.textContent = formatCurrency(stats.expense);
         balanceEl.textContent = formatCurrency(stats.balance);
@@ -1497,33 +1452,34 @@
 
       function renderTransactions(group) {
         const container = document.getElementById('tx-list-container');
-        const allTxs = [...(group.transactions || [])].sort((a, b) => new Date(b.date) - new Date(a.date));
+        const allTxs = (group.transactions || []).slice().sort(function (a, b) {
+          return new Date(b.date) - new Date(a.date);
+        });
 
         const q = uiState.searchQuery.trim().toLowerCase();
-        const filtered = allTxs.filter((tx) => {
+        const filtered = allTxs.filter(function (tx) {
           if (uiState.filterType !== 'all' && tx.type !== uiState.filterType) return false;
           if (uiState.filterEvent !== 'all' && (tx.event || '') !== uiState.filterEvent) return false;
           if (q) {
-            const hay = `${tx.description || ''} ${tx.member || ''} ${tx.memo || ''} ${tx.event || ''}`.toLowerCase();
+            const hay = ((tx.description || '') + ' ' + (tx.member || '') + ' ' + (tx.memo || '') + ' ' + (tx.event || '')).toLowerCase();
             if (!hay.includes(q)) return false;
           }
           return true;
         });
 
         if (!filtered.length) {
-          container.innerHTML = `
-            <div class="h-full min-h-[220px] flex flex-col items-center justify-center text-center py-10 px-4">
-              <div class="w-11 h-11 rounded-2xl bg-slate-200/70 text-slate-400 flex items-center justify-center mb-2.5">
-                <i class="fa-solid fa-receipt text-base"></i>
-              </div>
-              <p class="text-xs text-slate-500">표시할 입출금 내역이 없습니다.</p>
-              <p class="text-[11px] text-slate-400 mt-1">하단의 입금 또는 지출 버튼을 눌러 내역을 기록해 보세요.</p>
-            </div>
-          `;
+          container.innerHTML =
+            '<div class="h-full min-h-[220px] flex flex-col items-center justify-center text-center py-10 px-4">' +
+              '<div class="w-11 h-11 rounded-2xl bg-slate-200/70 text-slate-400 flex items-center justify-center mb-2.5">' +
+                '<i class="fa-solid fa-receipt text-base"></i>' +
+              '</div>' +
+              '<p class="text-xs text-slate-500">표시할 입출금 내역이 없습니다.</p>' +
+              '<p class="text-[11px] text-slate-400 mt-1">하단의 입금 또는 지출 버튼을 눌러 내역을 기록해 보세요.</p>' +
+            '</div>';
           return;
         }
 
-        container.innerHTML = filtered.map((tx) => {
+        container.innerHTML = filtered.map(function (tx) {
           const isIncome = tx.type === 'income';
           const badgeClass = isIncome
             ? 'bg-rose-50 text-[#E53935] border border-rose-200/80'
@@ -1533,27 +1489,25 @@
           const sign = isIncome ? '+' : '-';
 
           const subParts = [];
-          if (tx.member) subParts.push(`<span class="text-slate-600">${escapeHtml(tx.member)}</span>`);
-          if (tx.event) subParts.push(`<span class="px-1.5 py-0.2 bg-amber-50 text-amber-700 border border-amber-100/80 rounded text-[9.5px]">${escapeHtml(tx.event)}</span>`);
-          if (tx.memo) subParts.push(`<span class="text-slate-400 truncate max-w-[140px]">${escapeHtml(tx.memo)}</span>`);
+          if (tx.member) subParts.push('<span class="text-slate-600">' + escapeHtml(tx.member) + '</span>');
+          if (tx.event) subParts.push('<span class="px-1.5 py-0.2 bg-amber-50 text-amber-700 border border-amber-100/80 rounded text-[9.5px]">' + escapeHtml(tx.event) + '</span>');
+          if (tx.memo) subParts.push('<span class="text-slate-400 truncate max-w-[140px]">' + escapeHtml(tx.memo) + '</span>');
 
-          return `
-            <div data-tx-id="${escapeHtml(tx.id)}" class="tx-item bg-white hover:bg-slate-50 active:bg-slate-100 border border-slate-200/70 rounded-xl px-3 py-2 shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition cursor-pointer">
-              <div class="flex items-center justify-between gap-2">
-                <div class="flex items-center gap-1.5 min-w-0">
-                  <span class="${badgeClass} text-[10px] px-1.5 py-0.5 rounded-md shrink-0 leading-none">${badgeText}</span>
-                  <span class="text-[13px] text-slate-800 truncate">${escapeHtml(tx.description || (isIncome ? DEFAULT_INCOME_DESC : '지출'))}</span>
-                </div>
-                <span class="${amountClass} text-[13px] tabular-nums tracking-tight shrink-0">${sign}${formatCurrency(tx.amount)}</span>
-              </div>
-              <div class="flex items-center justify-between gap-2 mt-1 text-[10px] text-slate-400">
-                <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
-                  ${subParts.join('')}
-                </div>
-                <span class="shrink-0 tabular-nums">${formatDisplayDate(tx.date)}</span>
-              </div>
-            </div>
-          `;
+          return (
+            '<div data-tx-id="' + escapeHtml(tx.id) + '" class="tx-item bg-white hover:bg-slate-50 active:bg-slate-100 border border-slate-200/70 rounded-xl px-3 py-2 shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition cursor-pointer">' +
+              '<div class="flex items-center justify-between gap-2">' +
+                '<div class="flex items-center gap-1.5 min-w-0">' +
+                  '<span class="' + badgeClass + ' text-[10px] px-1.5 py-0.5 rounded-md shrink-0 leading-none">' + badgeText + '</span>' +
+                  '<span class="text-[13px] text-slate-800 truncate">' + escapeHtml(tx.description || (isIncome ? DEFAULT_INCOME_DESC : '지출')) + '</span>' +
+                '</div>' +
+                '<span class="' + amountClass + ' text-[13px] tabular-nums tracking-tight shrink-0">' + sign + formatCurrency(tx.amount) + '</span>' +
+              '</div>' +
+              '<div class="flex items-center justify-between gap-2 mt-1 text-[10px] text-slate-400">' +
+                '<div class="flex items-center gap-1.5 min-w-0 flex-wrap">' + subParts.join('') + '</div>' +
+                '<span class="shrink-0 tabular-nums">' + formatDisplayDate(tx.date) + '</span>' +
+              '</div>' +
+            '</div>'
+          );
         }).join('');
       }
 
@@ -1564,25 +1518,24 @@
         if (!state.groups.length) {
           groupListEl.innerHTML = '<div class="text-xs text-slate-400 py-3 px-2">등록된 모임이 없습니다.</div>';
         } else {
-          groupListEl.innerHTML = state.groups.map((g) => {
+          groupListEl.innerHTML = state.groups.map(function (g) {
             const isSelected = activeGroup && g.id === activeGroup.id && !uiState.isReadonlyMode;
             const stats = calcGroupSummary(g, 'all');
-            return `
-              <div class="flex items-center gap-1">
-                <button type="button" data-select-group="${escapeHtml(g.id)}" class="flex-1 flex items-center justify-between px-3 py-2.5 rounded-xl text-left transition ${isSelected ? 'bg-blue-50 text-blue-900 border border-blue-200' : 'hover:bg-slate-100 text-slate-700'}">
-                  <div class="min-w-0 pr-2">
-                    <div class="text-sm truncate">${escapeHtml(g.name)}</div>
-                    <div class="text-[10.5px] text-slate-400">회원 ${(g.members || []).length}명 · ${stats.count}건</div>
-                  </div>
-                  <div class="text-xs tabular-nums shrink-0 ${isSelected ? 'text-[#1E88E5]' : 'text-slate-600'}">${formatCurrency(stats.balance)}</div>
-                </button>
-                ${!uiState.isReadonlyMode ? `
-                  <button type="button" data-delete-group="${escapeHtml(g.id)}" class="w-8 h-8 rounded-lg hover:bg-rose-50 text-slate-400 hover:text-rose-500 flex items-center justify-center shrink-0 transition" title="모임 삭제">
-                    <i class="fa-regular fa-trash-can text-xs"></i>
-                  </button>
-                ` : ''}
-              </div>
-            `;
+            const deleteBtnHtml = !uiState.isReadonlyMode
+              ? '<button type="button" data-delete-group="' + escapeHtml(g.id) + '" class="w-8 h-8 rounded-lg hover:bg-rose-50 text-slate-400 hover:text-rose-500 flex items-center justify-center shrink-0 transition" title="모임 삭제"><i class="fa-regular fa-trash-can text-xs"></i></button>'
+              : '';
+            return (
+              '<div class="flex items-center gap-1">' +
+                '<button type="button" data-select-group="' + escapeHtml(g.id) + '" class="flex-1 flex items-center justify-between px-3 py-2.5 rounded-xl text-left transition ' + (isSelected ? 'bg-blue-50 text-blue-900 border border-blue-200' : 'hover:bg-slate-100 text-slate-700') + '">' +
+                  '<div class="min-w-0 pr-2">' +
+                    '<div class="text-sm truncate">' + escapeHtml(g.name) + '</div>' +
+                    '<div class="text-[10.5px] text-slate-400">회원 ' + (g.members || []).length + '명 · ' + stats.count + '건</div>' +
+                  '</div>' +
+                  '<div class="text-xs tabular-nums shrink-0 ' + (isSelected ? 'text-[#1E88E5]' : 'text-slate-600') + '">' + formatCurrency(stats.balance) + '</div>' +
+                '</button>' +
+                deleteBtnHtml +
+              '</div>'
+            );
           }).join('');
         }
 
@@ -1590,15 +1543,15 @@
         if (activeGroup) {
           currentMenu.classList.remove('hidden');
           document.getElementById('drawer-current-group-name').textContent = activeGroup.name;
-          document.getElementById('drawer-member-count').textContent = `${(activeGroup.members || []).length}명 등록됨`;
-          document.getElementById('drawer-event-count').textContent = `${(activeGroup.events || []).length}개 이벤트`;
+          document.getElementById('drawer-member-count').textContent = (activeGroup.members || []).length + '명 등록됨';
+          document.getElementById('drawer-event-count').textContent = (activeGroup.events || []).length + '개 이벤트';
           const noteSnippet = (activeGroup.rules || activeGroup.memo || '').trim().split('\n')[0];
           document.getElementById('drawer-notes-preview').textContent = noteSnippet || '작성된 내용이 없습니다';
         } else {
           currentMenu.classList.add('hidden');
         }
 
-        document.getElementById('drawer-total-group-count').textContent = `${state.groups.length}개 모임`;
+        document.getElementById('drawer-total-group-count').textContent = state.groups.length + '개 모임';
         document.getElementById('drawer-total-balance').textContent = formatCurrency(calcAllGroupsTotalBalance());
       }
 
@@ -1608,25 +1561,25 @@
         if (!state.groups.length) {
           listEl.innerHTML = '<div class="text-xs text-slate-400 py-4 text-center">등록된 모임이 없습니다.</div>';
         } else {
-          listEl.innerHTML = state.groups.map((g) => {
+          listEl.innerHTML = state.groups.map(function (g) {
             const isSelected = activeGroup && g.id === activeGroup.id;
             const stats = calcGroupSummary(g, 'all');
-            return `
-              <button type="button" data-select-group="${escapeHtml(g.id)}" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-left transition ${isSelected ? 'bg-blue-50 text-blue-900 border border-blue-100' : 'hover:bg-slate-50 text-slate-700'}">
-                <div class="flex items-center gap-2 min-w-0">
-                  <i class="fa-solid fa-check text-xs ${isSelected ? 'text-[#1E88E5]' : 'text-transparent'}"></i>
-                  <span class="text-sm truncate">${escapeHtml(g.name)}</span>
-                </div>
-                <span class="text-xs tabular-nums text-slate-600 shrink-0">${formatCurrency(stats.balance)}</span>
-              </button>
-            `;
+            return (
+              '<button type="button" data-select-group="' + escapeHtml(g.id) + '" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-left transition ' + (isSelected ? 'bg-blue-50 text-blue-900 border border-blue-100' : 'hover:bg-slate-50 text-slate-700') + '">' +
+                '<div class="flex items-center gap-2 min-w-0">' +
+                  '<i class="fa-solid fa-check text-xs ' + (isSelected ? 'text-[#1E88E5]' : 'text-transparent') + '"></i>' +
+                  '<span class="text-sm truncate">' + escapeHtml(g.name) + '</span>' +
+                '</div>' +
+                '<span class="text-xs tabular-nums text-slate-600 shrink-0">' + formatCurrency(stats.balance) + '</span>' +
+              '</button>'
+            );
           }).join('');
         }
         document.getElementById('dropdown-total-balance').textContent = formatCurrency(calcAllGroupsTotalBalance());
       }
 
       // =====================================================================
-      // 모달 및 UI 제어 함수
+      // 모달 및 UI 제어
       // =====================================================================
       const OVERLAY_IDS = [
         'drawer-overlay',
@@ -1642,7 +1595,7 @@
       ];
 
       function hasOpenOverlay() {
-        return ['custom-dialog-overlay', ...OVERLAY_IDS].some((id) => {
+        return ['custom-dialog-overlay'].concat(OVERLAY_IDS).some(function (id) {
           const el = document.getElementById(id);
           return el && !el.classList.contains('hidden');
         });
@@ -1666,7 +1619,7 @@
       }
 
       function closeAllOverlays() {
-        OVERLAY_IDS.forEach((id) => {
+        OVERLAY_IDS.forEach(function (id) {
           const el = document.getElementById(id);
           if (el) el.classList.add('hidden');
         });
@@ -1693,7 +1646,7 @@
         }
       }
 
-      function openTxModal(type = 'income', editTx = null) {
+      function openTxModal(type, editTx) {
         if (uiState.isReadonlyMode) {
           showToast('읽기 전용 모드에서는 입력할 수 없습니다.', 'error');
           return;
@@ -1712,11 +1665,15 @@
         const memoInput = document.getElementById('tx-memo');
 
         memberSelect.innerHTML = '<option value="">회원 선택 (미지정)</option>' +
-          (group.members || []).map((m) => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join('');
+          (group.members || []).map(function (m) {
+            return '<option value="' + escapeHtml(m) + '">' + escapeHtml(m) + '</option>';
+          }).join('');
 
         const events = group.events || [];
         eventSelect.innerHTML = '<option value="">지정안함</option>' +
-          events.map((ev) => `<option value="${escapeHtml(ev)}">${escapeHtml(ev)}</option>`).join('');
+          events.map(function (ev) {
+            return '<option value="' + escapeHtml(ev) + '">' + escapeHtml(ev) + '</option>';
+          }).join('');
 
         if (editTx) {
           titleEl.textContent = '입출금 내역 수정';
@@ -1735,11 +1692,12 @@
           dateInput.value = editTx.date || getNowLocalInputStr();
           memoInput.value = editTx.memo || '';
         } else {
-          titleEl.textContent = type === 'income' ? '입금 내역 입력' : '지출 내역 입력';
+          const txType = type || 'income';
+          titleEl.textContent = txType === 'income' ? '입금 내역 입력' : '지출 내역 입력';
           editIdInput.value = '';
-          setTxFormType(type, false);
+          setTxFormType(txType, false);
           amountInput.value = '';
-          descInput.value = type === 'income' ? DEFAULT_INCOME_DESC : '';
+          descInput.value = txType === 'income' ? DEFAULT_INCOME_DESC : '';
           memberSelect.value = '';
           memberCustom.value = '';
           if (uiState.filterEvent !== 'all' && events.includes(uiState.filterEvent)) {
@@ -1754,10 +1712,10 @@
         }
 
         openModalById('tx-modal-overlay');
-        setTimeout(() => amountInput.focus(), 100);
+        setTimeout(function () { amountInput.focus(); }, 100);
       }
 
-      function setTxFormType(type, isEdit = false) {
+      function setTxFormType(type, isEdit) {
         uiState.txFormType = type;
         const tabIncome = document.getElementById('tx-tab-income');
         const tabExpense = document.getElementById('tx-tab-expense');
@@ -1811,23 +1769,32 @@
         const memo = document.getElementById('tx-memo').value.trim();
 
         if (editId) {
-          const idx = group.transactions.findIndex((t) => t.id === editId);
+          const idx = group.transactions.findIndex(function (t) { return t.id === editId; });
           if (idx !== -1) {
-            group.transactions[idx] = { ...group.transactions[idx], type, amount, description, member, event, date, memo };
+            group.transactions[idx] = {
+              id: group.transactions[idx].id,
+              type: type,
+              amount: amount,
+              description: description,
+              member: member,
+              event: event,
+              date: date,
+              memo: memo
+            };
           }
           showToast('내역이 수정되었습니다.', 'success');
         } else {
           group.transactions.push({
             id: generateId('tx'),
-            type,
-            amount,
-            description,
-            member,
-            event,
-            date,
-            memo
+            type: type,
+            amount: amount,
+            description: description,
+            member: member,
+            event: event,
+            date: date,
+            memo: memo
           });
-          showToast(`${type === 'income' ? '입금' : '지출'} 내역이 등록되었습니다.`, 'success');
+          showToast((type === 'income' ? '입금' : '지출') + ' 내역이 등록되었습니다.', 'success');
         }
 
         saveState();
@@ -1857,7 +1824,7 @@
         input.focus();
         renderMemberModalList();
         renderDrawer();
-        showToast(`${name} 회원이 등록되었습니다.`, 'success');
+        showToast(name + ' 회원이 등록되었습니다.', 'success');
       }
 
       function renderMemberModalList() {
@@ -1872,21 +1839,20 @@
           listEl.innerHTML = '<div class="text-xs text-slate-400 text-center py-8">등록된 회원이 없습니다. 위에서 이름을 입력해 추가하세요.</div>';
           return;
         }
-        listEl.innerHTML = members.map((m, idx) => {
+        listEl.innerHTML = members.map(function (m, idx) {
           const isSelected = uiState.selectedMemberIdx === idx;
-          return `
-            <div data-select-member="${idx}" class="flex items-center justify-between px-3.5 py-2.5 border rounded-xl cursor-pointer transition ${isSelected ? 'bg-rose-50/70 border-rose-200' : 'bg-slate-50 border-slate-200/70 hover:bg-slate-100'}">
-              <div class="flex items-center gap-2.5">
-                <span class="w-5 h-5 rounded-full text-[10px] flex items-center justify-center ${isSelected ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">${idx + 1}</span>
-                <span class="text-sm text-slate-800">${escapeHtml(m)}</span>
-              </div>
-              ${!uiState.isReadonlyMode ? `
-                <button type="button" data-remove-member="${idx}" class="w-7 h-7 rounded-lg hover:bg-rose-50 text-slate-400 hover:text-rose-500 flex items-center justify-center transition" title="회원 삭제">
-                  <i class="fa-solid fa-xmark text-xs"></i>
-                </button>
-              ` : ''}
-            </div>
-          `;
+          const delBtn = !uiState.isReadonlyMode
+            ? '<button type="button" data-remove-member="' + idx + '" class="w-7 h-7 rounded-lg hover:bg-rose-50 text-slate-400 hover:text-rose-500 flex items-center justify-center transition" title="회원 삭제"><i class="fa-solid fa-xmark text-xs"></i></button>'
+            : '';
+          return (
+            '<div data-select-member="' + idx + '" class="flex items-center justify-between px-3.5 py-2.5 border rounded-xl cursor-pointer transition ' + (isSelected ? 'bg-rose-50/70 border-rose-200' : 'bg-slate-50 border-slate-200/70 hover:bg-slate-100') + '">' +
+              '<div class="flex items-center gap-2.5">' +
+                '<span class="w-5 h-5 rounded-full text-[10px] flex items-center justify-center ' + (isSelected ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700') + '">' + (idx + 1) + '</span>' +
+                '<span class="text-sm text-slate-800">' + escapeHtml(m) + '</span>' +
+              '</div>' +
+              delBtn +
+            '</div>'
+          );
         }).join('');
       }
 
@@ -1899,21 +1865,20 @@
           listEl.innerHTML = '<div class="text-xs text-slate-400 text-center py-8">등록된 이벤트가 없습니다.</div>';
           return;
         }
-        listEl.innerHTML = events.map((ev, idx) => {
+        listEl.innerHTML = events.map(function (ev, idx) {
           const stats = calcGroupSummary(group, ev);
-          return `
-            <div class="flex items-center justify-between px-3.5 py-2.5 bg-slate-50 border border-slate-200/70 rounded-xl">
-              <div class="min-w-0 pr-2">
-                <div class="text-sm text-slate-800 truncate">${escapeHtml(ev)}</div>
-                <div class="text-[10.5px] text-slate-400">${stats.count}건 · 잔액 ${formatCurrency(stats.balance)}</div>
-              </div>
-              ${!uiState.isReadonlyMode ? `
-                <button type="button" data-remove-event="${idx}" class="w-7 h-7 rounded-lg hover:bg-rose-50 text-slate-400 hover:text-rose-500 flex items-center justify-center shrink-0 transition">
-                  <i class="fa-solid fa-xmark text-xs"></i>
-                </button>
-              ` : ''}
-            </div>
-          `;
+          const delBtn = !uiState.isReadonlyMode
+            ? '<button type="button" data-remove-event="' + idx + '" class="w-7 h-7 rounded-lg hover:bg-rose-50 text-slate-400 hover:text-rose-500 flex items-center justify-center shrink-0 transition"><i class="fa-solid fa-xmark text-xs"></i></button>'
+            : '';
+          return (
+            '<div class="flex items-center justify-between px-3.5 py-2.5 bg-slate-50 border border-slate-200/70 rounded-xl">' +
+              '<div class="min-w-0 pr-2">' +
+                '<div class="text-sm text-slate-800 truncate">' + escapeHtml(ev) + '</div>' +
+                '<div class="text-[10.5px] text-slate-400">' + stats.count + '건 · 잔액 ' + formatCurrency(stats.balance) + '</div>' +
+              '</div>' +
+              delBtn +
+            '</div>'
+          );
         }).join('');
       }
 
@@ -1928,19 +1893,16 @@
         document.getElementById('new-group-step-1').classList.remove('hidden');
         document.getElementById('new-group-step-2').classList.add('hidden');
         openModalById('new-group-modal-overlay');
-        setTimeout(() => document.getElementById('new-group-name-input').focus(), 80);
+        setTimeout(function () { document.getElementById('new-group-name-input').focus(); }, 80);
       }
 
-      // =====================================================================
-      // 스마트 자동 입력 파서
-      // =====================================================================
       function analyzeSmartText(rawText) {
-        const lines = rawText.split(/\n+/).map((l) => l.trim()).filter(Boolean);
+        const lines = rawText.split(/\n+/).map(function (l) { return l.trim(); }).filter(Boolean);
         const results = [];
         const group = getActiveGroup();
         const members = group ? (group.members || []) : [];
 
-        lines.forEach((line) => {
+        lines.forEach(function (line) {
           const amountMatch = line.match(/([0-9]{1,3}(?:,[0-9]{3})+|[0-9]{3,})\s*원?/);
           if (!amountMatch) return;
           const amount = parseInt(amountMatch[1].replace(/,/g, ''), 10);
@@ -1949,7 +1911,7 @@
           const isExpense = /(출금|결제|지출|승인|이체출금|체크|카드)/.test(line) && !/(입금)/.test(line);
           const type = isExpense ? 'expense' : 'income';
 
-          let cleaned = line
+          const cleaned = line
             .replace(/\[[^\]]+\]/g, ' ')
             .replace(/([0-9]{1,3}(?:,[0-9]{3})+|[0-9]{3,})\s*원?/g, ' ')
             .replace(/(입금|출금|결제|지출|승인|잔액|계좌|이체|체크|카드|성공|완료)/g, ' ')
@@ -1960,19 +1922,19 @@
 
           let matchedMember = '';
           if (type === 'income') {
-            matchedMember = members.find((m) => line.includes(m)) || '';
+            matchedMember = members.find(function (m) { return line.includes(m); }) || '';
           }
 
           const description = type === 'income'
-            ? (matchedMember ? `${matchedMember} 회비` : (cleaned || DEFAULT_INCOME_DESC))
+            ? (matchedMember ? matchedMember + ' 회비' : (cleaned || DEFAULT_INCOME_DESC))
             : (cleaned || '지출');
 
           results.push({
             id: generateId('smt'),
             checked: true,
-            type,
-            amount,
-            description,
+            type: type,
+            amount: amount,
+            description: description,
             member: matchedMember
           });
         });
@@ -1992,10 +1954,20 @@
         section.classList.remove('hidden');
         countEl.textContent = uiState.smartPendingItems.length;
 
-        listEl.innerHTML = uiState.smartPendingItems.map((item, idx) => {
+        listEl.innerHTML = uiState.smartPendingItems.map(function (item, idx) {
           const isIncome = item.type === 'income';
-          return `
-            <div class="flex items-center justify-between gap-2 p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs">
-              <label class="flex items-center gap-2 min-w-0 flex-1 cursor-pointer">
-                <input type="checkbox" data-smart-check="${idx}" ${item.checked ? 'checked' : ''} class="w-4 h-4 accent-[#1E88E5] rounded shrink-0" />
-                <span class="px-1.5 py-0.5 rounded t
+          return (
+            '<div class="flex items-center justify-between gap-2 p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs">' +
+              '<label class="flex items-center gap-2 min-w-0 flex-1 cursor-pointer">' +
+                '<input type="checkbox" data-smart-check="' + idx + '" ' + (item.checked ? 'checked' : '') + ' class="w-4 h-4 accent-[#1E88E5] rounded shrink-0" />' +
+                '<span class="px-1.5 py-0.5 rounded text-[10px] shrink-0 ' + (isIncome ? 'bg-rose-100 text-rose-700' : 'bg-sky-100 text-sky-700') + '">' + (isIncome ? '입금' : '지출') + '</span>' +
+                '<span class="truncate text-slate-800">' + escapeHtml(item.description) + '</span>' +
+              '</label>' +
+              '<span class="tabular-nums shrink-0 ' + (isIncome ? 'text-[#E53935]' : 'text-[#1E88E5]') + '">' + (isIncome ? '+' : '-') + formatCurrency(item.amount) + '</span>' +
+            '</div>'
+          );
+        }).join('');
+      }
+
+      function downloadJsonFile(dataObj, filename) {
+        const blob = new Blob([JSON.stringify(dataObj, null, 
