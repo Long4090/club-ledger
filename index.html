@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -1970,4 +1969,1148 @@
       }
 
       function downloadJsonFile(dataObj, filename) {
-        const blob = new Blob([JSON.stringify(dataObj, null, 
+        const blob = new Blob([JSON.stringify(dataObj, null, 2)], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(function () {
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+        }, 150);
+      }
+
+      function triggerAutoExitBackup() {
+        const toggle = document.getElementById('toggle-auto-backup-exit');
+        const enabled = toggle ? toggle.checked : (safeGetStorage(AUTO_BACKUP_PREF_KEY) !== 'false');
+        if (!enabled || !state.groups.length || uiState.isReadonlyMode) return;
+        saveSnapshot('어플 종료 자동백업 직전');
+        const payload = {
+          app: 'club_ledger',
+          type: 'full_backup',
+          exportedAt: new Date().toISOString(),
+          state: state
+        };
+        downloadJsonFile(payload, '회비장부_종료자동백업_' + getTimestampFilename() + '.json');
+      }
+
+      function openShareModal() {
+        const group = getActiveGroup();
+        if (!group) return;
+        const select = document.getElementById('share-event-select');
+        const events = group.events || [];
+        select.innerHTML = '<option value="all">전체 내역 정산서</option>' +
+          events.map(function (ev) {
+            return '<option value="' + escapeHtml(ev) + '">' + escapeHtml(ev) + ' 정산서</option>';
+          }).join('');
+        select.value = uiState.filterEvent !== 'all' ? uiState.filterEvent : 'all';
+        updateSharePreview();
+        openModalById('share-modal-overlay');
+      }
+
+      function updateSharePreview() {
+        const group = getActiveGroup();
+        if (!group) return;
+        const ev = document.getElementById('share-event-select').value;
+        const stats = calcGroupSummary(group, ev);
+        document.getElementById('share-preview-title').textContent = ev === 'all' ? group.name + ' 전체 정산서' : group.name + ' [' + ev + '] 정산서';
+        document.getElementById('share-preview-count').textContent = '총 ' + stats.count + '건';
+        document.getElementById('share-preview-income').textContent = formatCurrency(stats.income);
+        document.getElementById('share-preview-expense').textContent = formatCurrency(stats.expense);
+        document.getElementById('share-preview-balance').textContent = formatCurrency(stats.balance);
+      }
+
+      function buildReportHtml(group, eventFilter) {
+        const stats = calcGroupSummary(group, eventFilter);
+        const txs = (group.transactions || []).slice()
+          .filter(function (t) { return eventFilter === 'all' || (t.event || '') === eventFilter; })
+          .sort(function (a, b) { return new Date(b.date) - new Date(a.date); });
+
+        const title = eventFilter === 'all' ? group.name + ' 회비 정산서' : group.name + ' · ' + eventFilter + ' 정산서';
+        const rowsHtml = txs.map(function (t) {
+          const isInc = t.type === 'income';
+          return (
+            '<tr style="border-bottom:1px solid #e2e8f0;">' +
+              '<td style="padding:10px 8px;color:#64748b;font-size:12px;">' + formatFullDate(t.date) + '</td>' +
+              '<td style="padding:10px 8px;font-size:12px;color:' + (isInc ? '#E53935' : '#1E88E5') + ';">' + (isInc ? '입금' : '지출') + '</td>' +
+              '<td style="padding:10px 8px;font-size:13px;color:#1e293b;">' + escapeHtml(t.description || '') + (t.member ? ' (' + escapeHtml(t.member) + ')' : '') + '</td>' +
+              '<td style="padding:10px 8px;font-size:12px;color:#64748b;">' + escapeHtml(t.event || '-') + '</td>' +
+              '<td style="padding:10px 8px;font-size:13px;text-align:right;color:' + (isInc ? '#E53935' : '#1E88E5') + ';">' + (isInc ? '+' : '-') + formatCurrency(t.amount) + '</td>' +
+            '</tr>'
+          );
+        }).join('');
+
+        return (
+          '<div style="font-family:\'Noto Sans KR\',sans-serif;color:#1e293b;background:#ffffff;">' +
+            '<div style="display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #1E88E5;padding-bottom:14px;margin-bottom:20px;">' +
+              '<div>' +
+                '<div style="font-size:22px;color:#0f172a;">' + escapeHtml(title) + '</div>' +
+                '<div style="font-size:12px;color:#64748b;margin-top:4px;">발행일시: ' + formatFullDate(new Date().toISOString()) + ' · 총 ' + stats.count + '건</div>' +
+              '</div>' +
+              '<div style="font-size:12px;color:#1E88E5;">모임 회비관리 장부</div>' +
+            '</div>' +
+            '<div style="display:flex;gap:12px;margin-bottom:22px;">' +
+              '<div style="flex:1;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:14px;text-align:center;">' +
+                '<div style="font-size:12px;color:#64748b;margin-bottom:4px;">총입금</div>' +
+                '<div style="font-size:18px;color:#E53935;">' + formatCurrency(stats.income) + '</div>' +
+              '</div>' +
+              '<div style="flex:1;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:14px;text-align:center;">' +
+                '<div style="font-size:12px;color:#64748b;margin-bottom:4px;">총지출</div>' +
+                '<div style="font-size:18px;color:#1E88E5;">' + formatCurrency(stats.expense) + '</div>' +
+              '</div>' +
+              '<div style="flex:1;background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;padding:14px;text-align:center;">' +
+                '<div style="font-size:12px;color:#1e40af;margin-bottom:4px;">현재 잔액</div>' +
+                '<div style="font-size:18px;color:#0f172a;">' + formatCurrency(stats.balance) + '</div>' +
+              '</div>' +
+            '</div>' +
+            '<table style="width:100%;border-collapse:collapse;">' +
+              '<thead>' +
+                '<tr style="background:#f1f5f9;border-top:1px solid #cbd5e1;border-bottom:1px solid #cbd5e1;">' +
+                  '<th style="padding:10px 8px;text-align:left;font-size:12px;color:#475569;">일시</th>' +
+                  '<th style="padding:10px 8px;text-align:left;font-size:12px;color:#475569;">구분</th>' +
+                  '<th style="padding:10px 8px;text-align:left;font-size:12px;color:#475569;">내역</th>' +
+                  '<th style="padding:10px 8px;text-align:left;font-size:12px;color:#475569;">이벤트</th>' +
+                  '<th style="padding:10px 8px;text-align:right;font-size:12px;color:#475569;">금액</th>' +
+                '</tr>' +
+              '</thead>' +
+              '<tbody>' + (rowsHtml || '<tr><td colspan="5" style="padding:24px;text-align:center;color:#94a3b8;font-size:13px;">내역이 없습니다.</td></tr>') + '</tbody>' +
+            '</table>' +
+          '</div>'
+        );
+      }
+
+      async function exportReportAsImage() {
+        const group = getActiveGroup();
+        if (!group || !window.html2canvas) {
+          showToast('이미지 변환 기능을 불러오는 중입니다. 잠시 후 다시 시도해 주세요.', 'error');
+          return;
+        }
+        const ev = document.getElementById('share-event-select').value;
+        const stage = document.getElementById('report-render-stage');
+        stage.innerHTML = buildReportHtml(group, ev);
+
+        showToast('정산서 이미지를 생성하고 있습니다...');
+        try {
+          const canvas = await window.html2canvas(stage, { scale: 2, backgroundColor: '#ffffff' });
+          const filename = group.name + '_정산서_' + getTimestampFilename() + '.png';
+          canvas.toBlob(async function (blob) {
+            if (!blob) return;
+            const file = new File([blob], filename, { type: 'image/png' });
+            if (navigator.canShare && navigator.canShare({ files: [file] })) {
+              try {
+                await navigator.share({ files: [file], title: group.name + ' 회비 정산서' });
+                return;
+              } catch (err) {
+                if (err.name === 'AbortError') return;
+              }
+            }
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('정산서 이미지가 저장되었습니다. 카톡에서 첨부해 보세요!', 'success');
+          }, 'image/png');
+        } catch (e) {
+          showToast('이미지 생성 중 오류가 발생했습니다.', 'error');
+        }
+      }
+
+      async function exportReportAsPdf() {
+        const group = getActiveGroup();
+        if (!group || !window.html2canvas || !window.jspdf) {
+          showToast('PDF 변환 기능을 불러오는 중입니다. 잠시 후 다시 시도해 주세요.', 'error');
+          return;
+        }
+        const ev = document.getElementById('share-event-select').value;
+        const stage = document.getElementById('report-render-stage');
+        stage.innerHTML = buildReportHtml(group, ev);
+
+        showToast('PDF 정산서를 생성하고 있습니다...');
+        try {
+          const canvas = await window.html2canvas(stage, { scale: 2, backgroundColor: '#ffffff' });
+          const imgData = canvas.toDataURL('image/png');
+          const jsPDF = window.jspdf.jsPDF;
+          const pdf = new jsPDF('p', 'mm', 'a4');
+          const pdfWidth = pdf.internal.pageSize.getWidth();
+          const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
+          pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
+          pdf.save(group.name + '_정산서_' + getTimestampFilename() + '.pdf');
+          showToast('PDF 정산서가 저장되었습니다.', 'success');
+        } catch (e) {
+          showToast('PDF 생성 중 오류가 발생했습니다.', 'error');
+        }
+      }
+
+      function buildTextSummary(group, ev) {
+        const stats = calcGroupSummary(group, ev);
+        const txs = (group.transactions || []).slice()
+          .filter(function (t) { return ev === 'all' || (t.event || '') === ev; })
+          .sort(function (a, b) { return new Date(b.date) - new Date(a.date); });
+
+        const title = ev === 'all' ? '[' + group.name + ' 회비 정산서]' : '[' + group.name + ' · ' + ev + ' 정산서]';
+        const lines = [
+          title,
+          '• 총입금: ' + formatCurrency(stats.income),
+          '• 총지출: ' + formatCurrency(stats.expense),
+          '• 현재 잔액: ' + formatCurrency(stats.balance),
+          '--------------------------'
+        ];
+        txs.forEach(function (t) {
+          const sign = t.type === 'income' ? '+' : '-';
+          const who = t.member ? ' (' + t.member + ')' : '';
+          lines.push(formatDisplayDate(t.date) + ' | ' + t.description + who + ' : ' + sign + formatCurrency(t.amount));
+        });
+        return lines.join('\n');
+      }
+
+      function updateSearchIconState() {
+        const btn = document.getElementById('btn-toggle-search');
+        if (!btn) return;
+        if (uiState.searchQuery.trim()) {
+          btn.classList.add('text-[#1E88E5]', 'bg-blue-50');
+          btn.classList.remove('text-slate-600');
+        } else {
+          btn.classList.remove('text-[#1E88E5]', 'bg-blue-50');
+          btn.classList.add('text-slate-600');
+        }
+      }
+
+      function initEdgeSwipeNavigation() {
+        const indicator = document.getElementById('swipe-edge-indicator');
+        const icon = document.getElementById('swipe-edge-icon');
+        if (!indicator || !icon) return;
+
+        let startX = 0;
+        let startY = 0;
+        let tracking = false;
+        let exitDialogOpen = false;
+
+        function onStart(target, x, y) {
+          if (x > 26) {
+            tracking = false;
+            return;
+          }
+          if (target && target.closest && target.closest('button, input, select, textarea, a')) {
+            tracking = false;
+            return;
+          }
+          startX = x;
+          startY = y;
+          tracking = true;
+        }
+
+        function onMove(x, y) {
+          if (!tracking) return;
+          const dx = x - startX;
+          const dy = Math.abs(y - startY);
+          if (dx > 36 && dx > dy * 1.8) {
+            const atRoot = !hasOpenOverlay() && document.getElementById('header-search-bar').classList.contains('hidden');
+            indicator.classList.remove('hidden');
+            if (atRoot) {
+              indicator.className = 'fixed left-3 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-rose-600/90 text-white shadow-xl flex items-center justify-center z-50 pointer-events-none transition-transform duration-150';
+              icon.className = 'fa-solid fa-power-off text-base';
+            } else {
+              indicator.className = 'fixed left-3 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-slate-800/90 text-white shadow-xl flex items-center justify-center z-50 pointer-events-none transition-transform duration-150';
+              icon.className = 'fa-solid fa-arrow-left text-base';
+            }
+          } else {
+            indicator.classList.add('hidden');
+          }
+        }
+
+        async function onEnd(x, y) {
+          if (!tracking) return;
+          tracking = false;
+          indicator.classList.add('hidden');
+
+          const dx = x - startX;
+          const dy = Math.abs(y - startY);
+          if (dx < 80 || dx < dy * 1.8) return;
+
+          if (!document.getElementById('custom-dialog-overlay').classList.contains('hidden')) return;
+          if (hasOpenOverlay()) {
+            closeAllOverlays();
+            return;
+          }
+          const searchBar = document.getElementById('header-search-bar');
+          if (!searchBar.classList.contains('hidden')) {
+            searchBar.classList.add('hidden');
+            return;
+          }
+
+          if (exitDialogOpen) return;
+          exitDialogOpen = true;
+          const ok = await showDialog({
+            title: '어플 종료',
+            message: '어플이 종료됩니다.\n종료하시겠습니까?',
+            confirmText: '종료',
+            cancelText: '취소',
+            danger: true
+          });
+          exitDialogOpen = false;
+          if (ok) {
+            triggerAutoExitBackup();
+            showToast('어플을 종료합니다.');
+            setTimeout(function () {
+              try { window.close(); } catch (e) {}
+            }, 350);
+          }
+        }
+
+        window.addEventListener('touchstart', function (e) {
+          if (e.touches.length === 1) {
+            onStart(e.target, e.touches[0].clientX, e.touches[0].clientY);
+          }
+        }, { passive: true });
+
+        window.addEventListener('touchmove', function (e) {
+          if (e.touches.length === 1) {
+            onMove(e.touches[0].clientX, e.touches[0].clientY);
+          }
+        }, { passive: true });
+
+        window.addEventListener('touchend', function (e) {
+          if (e.changedTouches.length === 1) {
+            onEnd(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
+          }
+        }, { passive: true });
+      }
+
+      function bindEvents() {
+        const autoBackupPref = safeGetStorage(AUTO_BACKUP_PREF_KEY);
+        const autoBackupToggle = document.getElementById('toggle-auto-backup-exit');
+        if (autoBackupToggle && autoBackupPref !== null) {
+          autoBackupToggle.checked = autoBackupPref === 'true';
+        }
+        safeOn('toggle-auto-backup-exit', 'change', function (e) {
+          safeSetStorage(AUTO_BACKUP_PREF_KEY, String(e.target.checked));
+        });
+
+        [
+          'tx-modal-overlay',
+          'member-modal-overlay',
+          'event-modal-overlay',
+          'notes-modal-overlay',
+          'new-group-modal-overlay',
+          'smart-modal-overlay',
+          'settings-modal-overlay',
+          'share-modal-overlay'
+        ].forEach(function (id) {
+          safeOn(id, 'click', function (e) {
+            if (e.target && e.target.id === id) {
+              closeModalById(id);
+            }
+          });
+        });
+
+        safeOn('btn-exit-readonly', 'click', function () {
+          history.replaceState(null, '', window.location.pathname + window.location.search);
+          uiState.isReadonlyMode = false;
+          uiState.readonlyGroup = null;
+          loadState();
+          renderAll();
+          showToast('내 장부 모드로 돌아왔습니다.');
+        });
+
+        safeOn('btn-open-drawer', 'click', function () {
+          closeAllOverlays();
+          renderDrawer();
+          openModalById('drawer-overlay');
+        });
+        safeOn('btn-close-drawer', 'click', closeAllOverlays);
+        safeOn('drawer-backdrop', 'click', closeAllOverlays);
+
+        safeOn('btn-header-group-title', 'click', function () {
+          if (uiState.isReadonlyMode) return;
+          const overlay = document.getElementById('group-dropdown-overlay');
+          const isHidden = overlay.classList.contains('hidden');
+          closeAllOverlays();
+          if (isHidden) {
+            renderHeaderDropdown();
+            openModalById('group-dropdown-overlay');
+            document.getElementById('header-group-chevron').classList.add('rotate-180');
+          }
+        });
+        safeOn('group-dropdown-backdrop', 'click', closeAllOverlays);
+
+        const searchBar = document.getElementById('header-search-bar');
+        const searchInput = document.getElementById('filter-search-input');
+        const clearSearchBtn = document.getElementById('btn-clear-search');
+
+        safeOn('btn-toggle-search', 'click', function () {
+          if (searchBar.classList.contains('hidden')) {
+            searchBar.classList.remove('hidden');
+            setTimeout(function () { searchInput.focus(); }, 50);
+          } else {
+            searchBar.classList.add('hidden');
+          }
+        });
+
+        safeOn('btn-close-search-bar', 'click', function () {
+          uiState.searchQuery = '';
+          searchInput.value = '';
+          clearSearchBtn.classList.add('hidden');
+          searchBar.classList.add('hidden');
+          renderAll();
+        });
+
+        safeOn('filter-search-input', 'input', function (e) {
+          uiState.searchQuery = e.target.value;
+          if (uiState.searchQuery) clearSearchBtn.classList.remove('hidden');
+          else clearSearchBtn.classList.add('hidden');
+          renderAll();
+        });
+
+        safeOn('btn-clear-search', 'click', function () {
+          uiState.searchQuery = '';
+          searchInput.value = '';
+          clearSearchBtn.classList.add('hidden');
+          searchInput.focus();
+          renderAll();
+        });
+
+        safeOn('btn-toggle-fullscreen', 'click', async function () {
+          try {
+            if (!document.fullscreenElement) {
+              await document.documentElement.requestFullscreen();
+              document.getElementById('fullscreen-icon').className = 'fa-solid fa-compress text-base';
+            } else {
+              await document.exitFullscreen();
+              document.getElementById('fullscreen-icon').className = 'fa-solid fa-expand text-base';
+            }
+          } catch (e) {
+            showToast('브라우저 메뉴에서 "홈 화면에 추가"로 실행하시면 주소창이 완전히 사라집니다.');
+          }
+        });
+
+        safeOn('btn-open-share-header', 'click', function () {
+          closeAllOverlays();
+          openShareModal();
+        });
+        safeOn('btn-open-share-drawer', 'click', function () {
+          closeAllOverlays();
+          openShareModal();
+        });
+        safeOn('btn-open-settings', 'click', function () {
+          closeAllOverlays();
+          updateSnapshotButtonUI();
+          openModalById('settings-modal-overlay');
+        });
+
+        document.querySelectorAll('.filter-type-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            uiState.filterType = btn.dataset.filterType;
+            document.querySelectorAll('.filter-type-btn').forEach(function (b) {
+              if (b === btn) {
+                b.className = 'filter-type-btn px-2.5 py-1 rounded-lg text-[11px] font-normal transition bg-white text-slate-800 shadow-sm';
+              } else {
+                b.className = 'filter-type-btn px-2.5 py-1 rounded-lg text-[11px] font-normal transition text-slate-500';
+              }
+            });
+            renderAll();
+          });
+        });
+
+        safeOn('filter-event-select', 'change', function (e) {
+          uiState.filterEvent = e.target.value;
+          renderAll();
+        });
+
+        safeOn('btn-open-income-modal', 'click', function () { openTxModal('income'); });
+        safeOn('btn-open-expense-modal', 'click', function () { openTxModal('expense'); });
+        safeOn('btn-open-smart-modal', 'click', function () {
+          if (uiState.isReadonlyMode) return;
+          const group = getActiveGroup();
+          if (!group) return;
+          const sel = document.getElementById('smart-event-select');
+          sel.innerHTML = '<option value="">이벤트 지정안함</option>' +
+            (group.events || []).map(function (ev) {
+              return '<option value="' + escapeHtml(ev) + '">' + escapeHtml(ev) + '</option>';
+            }).join('');
+          if ((group.events || []).includes(DEFAULT_EVENT_NAME)) {
+            sel.value = DEFAULT_EVENT_NAME;
+          }
+          openModalById('smart-modal-overlay');
+        });
+
+        safeOn('tx-list-container', 'click', function (e) {
+          const itemEl = e.target.closest('.tx-item');
+          if (!itemEl || uiState.isReadonlyMode) return;
+          const group = getActiveGroup();
+          if (!group) return;
+          const tx = (group.transactions || []).find(function (t) { return t.id === itemEl.dataset.txId; });
+          if (tx) openTxModal(tx.type, tx);
+        });
+
+        safeOn('btn-close-tx-modal', 'click', function () {
+          closeModalById('tx-modal-overlay');
+        });
+        safeOn('tx-tab-income', 'click', function () {
+          setTxFormType('income', Boolean(document.getElementById('tx-edit-id').value));
+        });
+        safeOn('tx-tab-expense', 'click', function () {
+          setTxFormType('expense', Boolean(document.getElementById('tx-edit-id').value));
+        });
+
+        safeOn('tx-amount', 'input', function (e) {
+          const input = e.target;
+          const raw = input.value;
+          const digitsBeforeCursor = raw.slice(0, input.selectionStart || 0).replace(/[^0-9]/g, '').length;
+          const formatted = formatAmountInput(raw);
+          input.value = formatted;
+          if (document.activeElement === input) {
+            let pos = 0;
+            let seen = 0;
+            while (pos < formatted.length && seen < digitsBeforeCursor) {
+              if (/[0-9]/.test(formatted[pos])) seen++;
+              pos++;
+            }
+            try { input.setSelectionRange(pos, pos); } catch (err) {}
+          }
+        });
+
+        safeOn('btn-save-tx', 'click', handleSaveTransaction);
+        safeOn('tx-form', 'submit', function (e) {
+          e.preventDefault();
+          handleSaveTransaction();
+        });
+
+        safeOn('btn-delete-tx', 'click', async function () {
+          const editId = document.getElementById('tx-edit-id').value;
+          const group = getActiveGroup();
+          if (!editId || !group) {
+            showToast('새로 입력 중인 내역입니다. 기존 내역을 눌러 수정할 때 삭제할 수 있습니다.');
+            return;
+          }
+          const ok = await showDialog({
+            title: '내역 삭제 확인',
+            message: '정말 이 입출금 내역을 삭제하시겠습니까?\n삭제된 내역은 복구할 수 없습니다.',
+            confirmText: '삭제하기',
+            cancelText: '취소',
+            danger: true
+          });
+          if (!ok) return;
+          group.transactions = group.transactions.filter(function (t) { return t.id !== editId; });
+          saveState();
+          closeModalById('tx-modal-overlay');
+          renderAll();
+          showToast('내역이 삭제되었습니다.');
+        });
+
+        // 모임 선택 / 삭제 위임
+        document.body.addEventListener('click', async function (e) {
+          const selectBtn = e.target.closest('[data-select-group]');
+          if (selectBtn) {
+            const clickedGroupId = selectBtn.dataset.selectGroup;
+            const isFromDrawer = Boolean(selectBtn.closest('#drawer-group-list'));
+
+            if (isFromDrawer) {
+              if (state.activeGroupId === clickedGroupId) {
+                closeAllOverlays();
+                renderAll();
+              } else {
+                state.activeGroupId = clickedGroupId;
+                uiState.filterEvent = 'all';
+                saveState();
+                renderAll();
+              }
+              return;
+            }
+
+            state.activeGroupId = clickedGroupId;
+            uiState.filterEvent = 'all';
+            saveState();
+            closeAllOverlays();
+            renderAll();
+            return;
+          }
+
+          const delBtn = e.target.closest('[data-delete-group]');
+          if (delBtn) {
+            const grpId = delBtn.dataset.deleteGroup;
+            const target = state.groups.find(function (g) { return g.id === grpId; });
+            if (!target) return;
+            const ok = await showDialog({
+              title: '모임 삭제',
+              message: '\'' + target.name + '\' 모임과 모든 거래내역을 삭제하시겠습니까?',
+              confirmText: '삭제',
+              danger: true
+            });
+            if (!ok) return;
+            saveSnapshot('모임 삭제 직전');
+            state.groups = state.groups.filter(function (g) { return g.id !== grpId; });
+            if (state.activeGroupId === grpId) {
+              state.activeGroupId = state.groups[0] ? state.groups[0].id : null;
+            }
+            saveState();
+            renderAll();
+            showToast('\'' + target.name + '\' 모임이 삭제되었습니다.');
+          }
+        });
+
+        safeOn('btn-drawer-new-group', 'click', openNewGroupModal);
+        safeOn('btn-dropdown-new-group', 'click', openNewGroupModal);
+        safeOn('btn-empty-create-group', 'click', openNewGroupModal);
+        safeOn('btn-close-new-group-modal', 'click', function () {
+          closeModalById('new-group-modal-overlay');
+        });
+
+        safeOn('btn-new-group-next', 'click', function () {
+          const name = document.getElementById('new-group-name-input').value.trim();
+          if (!name) {
+            showToast('모임 이름을 입력해 주세요.', 'error');
+            document.getElementById('new-group-name-input').focus();
+            return;
+          }
+          document.getElementById('new-group-modal-title').textContent = '새 모임 만들기 (2/2)';
+          document.getElementById('new-group-step-1').classList.add('hidden');
+          document.getElementById('new-group-step-2').classList.remove('hidden');
+          setTimeout(function () { document.getElementById('new-group-member-input').focus(); }, 60);
+        });
+
+        safeOn('btn-new-group-back', 'click', function () {
+          document.getElementById('new-group-modal-title').textContent = '새 모임 만들기 (1/2)';
+          document.getElementById('new-group-step-2').classList.add('hidden');
+          document.getElementById('new-group-step-1').classList.remove('hidden');
+        });
+
+        function renderNewGroupChips() {
+          const wrap = document.getElementById('new-group-member-chips');
+          wrap.innerHTML = uiState.newGroupMembers.map(function (m, idx) {
+            return (
+              '<span class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 text-[#1E88E5] border border-blue-200 rounded-full text-xs">' +
+                '<span>' + escapeHtml(m) + '</span>' +
+                '<button type="button" data-remove-new-chip="' + idx + '" class="hover:text-rose-500"><i class="fa-solid fa-xmark text-[10px]"></i></button>' +
+              '</span>'
+            );
+          }).join('');
+        }
+
+        safeOn('new-group-member-form', 'submit', function (e) {
+          e.preventDefault();
+          const input = document.getElementById('new-group-member-input');
+          const name = input.value.trim();
+          if (!name) return;
+          if (!uiState.newGroupMembers.includes(name)) {
+            uiState.newGroupMembers.push(name);
+            renderNewGroupChips();
+          }
+          input.value = '';
+          input.focus();
+        });
+
+        safeOn('new-group-member-chips', 'click', function (e) {
+          const btn = e.target.closest('[data-remove-new-chip]');
+          if (!btn) return;
+          uiState.newGroupMembers.splice(Number(btn.dataset.removeNewChip), 1);
+          renderNewGroupChips();
+        });
+
+        safeOn('btn-new-group-finish', 'click', function () {
+          const name = document.getElementById('new-group-name-input').value.trim();
+          if (!name) return;
+          const newGrp = createGroupObject(name, uiState.newGroupMembers);
+          state.groups.push(newGrp);
+          state.activeGroupId = newGrp.id;
+          uiState.filterEvent = 'all';
+          saveState();
+          closeModalById('new-group-modal-overlay');
+          renderAll();
+          showToast('\'' + name + '\' 모임이 생성되었습니다.', 'success');
+        });
+
+        safeOn('btn-open-member-modal', 'click', function () {
+          closeAllOverlays();
+          uiState.selectedMemberIdx = null;
+          document.getElementById('member-name-input').value = '';
+          renderMemberModalList();
+          openModalById('member-modal-overlay');
+        });
+        safeOn('btn-close-member-modal', 'click', function () {
+          uiState.selectedMemberIdx = null;
+          closeModalById('member-modal-overlay');
+        });
+        safeOn('btn-save-member-header', 'click', handleSaveMember);
+        safeOn('member-add-form', 'submit', function (e) {
+          e.preventDefault();
+          handleSaveMember();
+        });
+
+        safeOn('btn-delete-member-header', 'click', async function () {
+          if (uiState.isReadonlyMode) return;
+          const group = getActiveGroup();
+          if (!group || !(group.members || []).length) {
+            showToast('삭제할 회원이 없습니다.');
+            return;
+          }
+          const inputName = document.getElementById('member-name-input').value.trim();
+          let targetIdx = uiState.selectedMemberIdx;
+          if (targetIdx === null && inputName) {
+            targetIdx = group.members.indexOf(inputName);
+          }
+          if (targetIdx === null || targetIdx < 0 || targetIdx >= group.members.length) {
+            showToast('아래 명단에서 삭제할 회원을 먼저 선택해 주세요.');
+            return;
+          }
+          const targetName = group.members[targetIdx];
+          const ok = await showDialog({
+            title: '회원 삭제 확인',
+            message: '\'' + targetName + '\' 회원을 명단에서 삭제하시겠습니까?',
+            confirmText: '삭제하기',
+            cancelText: '취소',
+            danger: true
+          });
+          if (!ok) return;
+          group.members.splice(targetIdx, 1);
+          uiState.selectedMemberIdx = null;
+          document.getElementById('member-name-input').value = '';
+          saveState();
+          renderMemberModalList();
+          renderDrawer();
+          showToast('\'' + targetName + '\' 회원이 삭제되었습니다.');
+        });
+
+        safeOn('member-list', 'click', async function (e) {
+          const removeBtn = e.target.closest('[data-remove-member]');
+          if (removeBtn) {
+            if (uiState.isReadonlyMode) return;
+            const group = getActiveGroup();
+            if (!group) return;
+            const idx = Number(removeBtn.dataset.removeMember);
+            const targetName = group.members[idx];
+            const ok = await showDialog({
+              title: '회원 삭제 확인',
+              message: '\'' + targetName + '\' 회원을 명단에서 삭제하시겠습니까?',
+              confirmText: '삭제하기',
+              cancelText: '취소',
+              danger: true
+            });
+            if (!ok) return;
+            group.members.splice(idx, 1);
+            if (uiState.selectedMemberIdx === idx) uiState.selectedMemberIdx = null;
+            saveState();
+            renderMemberModalList();
+            renderDrawer();
+            showToast('\'' + targetName + '\' 회원이 삭제되었습니다.');
+            return;
+          }
+
+          const rowEl = e.target.closest('[data-select-member]');
+          if (rowEl && !uiState.isReadonlyMode) {
+            const idx = Number(rowEl.dataset.selectMember);
+            uiState.selectedMemberIdx = uiState.selectedMemberIdx === idx ? null : idx;
+            const group = getActiveGroup();
+            if (group && uiState.selectedMemberIdx !== null) {
+              document.getElementById('member-name-input').value = group.members[uiState.selectedMemberIdx] || '';
+            }
+            renderMemberModalList();
+          }
+        });
+
+        safeOn('btn-open-event-modal', 'click', function () {
+          closeAllOverlays();
+          renderEventModalList();
+          openModalById('event-modal-overlay');
+        });
+        safeOn('btn-close-event-modal', 'click', function () {
+          closeModalById('event-modal-overlay');
+        });
+        safeOn('event-add-form', 'submit', function (e) {
+          e.preventDefault();
+          if (uiState.isReadonlyMode) return;
+          const group = getActiveGroup();
+          const input = document.getElementById('event-name-input');
+          const name = input.value.trim();
+          if (!group || !name) return;
+          if ((group.events || []).includes(name)) {
+            showToast('이미 등록된 이벤트입니다.', 'error');
+            return;
+          }
+          group.events.push(name);
+          saveState();
+          input.value = '';
+          input.focus();
+          renderEventModalList();
+          renderAll();
+          showToast('\'' + name + '\' 이벤트가 추가되었습니다.', 'success');
+        });
+        safeOn('event-list', 'click', async function (e) {
+          const btn = e.target.closest('[data-remove-event]');
+          if (!btn || uiState.isReadonlyMode) return;
+          const group = getActiveGroup();
+          if (!group) return;
+          const idx = Number(btn.dataset.removeEvent);
+          const evName = group.events[idx];
+          const ok = await showDialog({
+            title: '이벤트 삭제',
+            message: '\'' + evName + '\' 이벤트를 삭제하시겠습니까?\n(기존 거래 내역은 유지됩니다.)',
+            confirmText: '삭제',
+            danger: true
+          });
+          if (!ok) return;
+          group.events.splice(idx, 1);
+          if (uiState.filterEvent === evName) uiState.filterEvent = 'all';
+          saveState();
+          renderEventModalList();
+          renderAll();
+          showToast('\'' + evName + '\' 이벤트가 삭제되었습니다.');
+        });
+
+        safeOn('btn-open-notes-modal', 'click', function () {
+          const group = getActiveGroup();
+          if (!group) return;
+          closeAllOverlays();
+          document.getElementById('notes-rules-input').value = group.rules || '';
+          document.getElementById('notes-memo-input').value = group.memo || '';
+          document.getElementById('notes-updated-at').textContent = group.notesUpdatedAt
+            ? '최근 저장: ' + formatFullDate(group.notesUpdatedAt)
+            : '저장 기록 없음';
+          openModalById('notes-modal-overlay');
+        });
+        safeOn('btn-close-notes-modal', 'click', function () {
+          closeModalById('notes-modal-overlay');
+        });
+        safeOn('btn-save-notes', 'click', function () {
+          if (uiState.isReadonlyMode) return;
+          const group = getActiveGroup();
+          if (!group) return;
+          group.rules = document.getElementById('notes-rules-input').value;
+          group.memo = document.getElementById('notes-memo-input').value;
+          group.notesUpdatedAt = new Date().toISOString();
+          saveState();
+          closeModalById('notes-modal-overlay');
+          renderDrawer();
+          showToast('모임 규칙과 메모가 저장되었습니다.', 'success');
+        });
+        safeOn('btn-copy-rules', 'click', async function () {
+          const text = document.getElementById('notes-rules-input').value;
+          if (!text.trim()) return;
+          const copied = await copyTextSafely(text);
+          showToast(copied ? '모임 규칙이 복사되었습니다.' : '복사할 수 없습니다.');
+        });
+        safeOn('btn-copy-memo', 'click', async function () {
+          const text = document.getElementById('notes-memo-input').value;
+          if (!text.trim()) return;
+          const copied = await copyTextSafely(text);
+          showToast(copied ? '메모가 복사되었습니다.' : '복사할 수 없습니다.');
+        });
+
+        safeOn('btn-close-smart-modal', 'click', function () {
+          closeModalById('smart-modal-overlay');
+        });
+        safeOn('btn-analyze-smart-text', 'click', function () {
+          const raw = document.getElementById('smart-text-input').value;
+          if (!raw.trim()) {
+            showToast('분석할 문자나 카톡 내용을 붙여넣어 주세요.', 'error');
+            return;
+          }
+          const items = analyzeSmartText(raw);
+          if (!items.length) {
+            showToast('금액이 포함된 입출금 내역을 찾지 못했습니다.', 'error');
+            return;
+          }
+          uiState.smartPendingItems = items;
+          renderSmartPendingList();
+          showToast(items.length + '건의 내역을 추출했습니다.', 'success');
+        });
+        safeOn('smart-pending-list', 'change', function (e) {
+          const chk = e.target.closest('[data-smart-check]');
+          if (!chk) return;
+          const idx = Number(chk.dataset.smartCheck);
+          if (uiState.smartPendingItems[idx]) {
+            uiState.smartPendingItems[idx].checked = chk.checked;
+          }
+        });
+        safeOn('btn-clear-smart-pending', 'click', function () {
+          uiState.smartPendingItems = [];
+          renderSmartPendingList();
+        });
+        safeOn('btn-approve-smart-items', 'click', function () {
+          const group = getActiveGroup();
+          if (!group) return;
+          const selected = uiState.smartPendingItems.filter(function (i) { return i.checked; });
+          if (!selected.length) {
+            showToast('등록할 내역을 선택해 주세요.', 'error');
+            return;
+          }
+          const eventName = document.getElementById('smart-event-select').value || '';
+          const nowStr = getNowLocalInputStr();
+          selected.forEach(function (item) {
+            group.transactions.push({
+              id: generateId('tx'),
+              type: item.type,
+              amount: item.amount,
+              description: item.description,
+              member: item.member || '',
+              event: eventName,
+              date: nowStr,
+              memo: '스마트 입력'
+            });
+          });
+          saveState();
+          uiState.smartPendingItems = [];
+          document.getElementById('smart-text-input').value = '';
+          renderSmartPendingList();
+          closeModalById('smart-modal-overlay');
+          renderAll();
+          showToast(selected.length + '건이 장부에 등록되었습니다.', 'success');
+        });
+
+        safeOn('btn-close-settings-modal', 'click', function () {
+          closeModalById('settings-modal-overlay');
+        });
+
+        safeOn('btn-export-single-group', 'click', function () {
+          const group = getActiveGroup();
+          if (!group) return;
+          downloadJsonFile({
+            app: 'club_ledger',
+            type: 'single_group',
+            exportedAt: new Date().toISOString(),
+            group: group
+          }, group.name + '_백업_' + getTimestampFilename() + '.json');
+          showToast('\'' + group.name + '\' 백업 파일이 저장되었습니다.', 'success');
+        });
+
+        safeOn('btn-import-single-group', 'click', function () {
+          document.getElementById('input-import-single-group').click();
+        });
+        safeOn('input-import-single-group', 'change', function (e) {
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = function () {
+            try {
+              const parsed = JSON.parse(reader.result);
+              const rawGroup = parsed.group || (Array.isArray(parsed.groups) ? parsed.groups[0] : (parsed.name ? parsed : null));
+              if (!rawGroup || !rawGroup.name) throw new Error('invalid');
+              saveSnapshot('개별 모임 가져오기 직전');
+              const imported = normalizeGroup(Object.assign({}, rawGroup, { id: generateId('grp') }));
+              state.groups.push(imported);
+              state.activeGroupId = imported.id;
+              saveState();
+              closeAllOverlays();
+              renderAll();
+              showToast('\'' + imported.name + '\' 모임을 가져왔습니다.', 'success');
+            } catch (err) {
+              showToast('파일을 읽을 수 없습니다. 올바른 JSON 백업 파일인지 확인해 주세요.', 'error');
+            }
+            e.target.value = '';
+          };
+          reader.readAsText(file);
+        });
+
+        safeOn('btn-export-all', 'click', function () {
+          downloadJsonFile({
+            app: 'club_ledger',
+            type: 'full_backup',
+            exportedAt: new Date().toISOString(),
+            state: state
+          }, '회비장부_전체백업_' + getTimestampFilename() + '.json');
+          showToast('전체 데이터 백업 파일이 저장되었습니다.', 'success');
+        });
+
+        safeOn('btn-share-backup-drive', 'click', async function () {
+          const payload = {
+            app: 'club_ledger',
+            type: 'full_backup',
+            exportedAt: new Date().toISOString(),
+            state: state
+          };
+          const filename = '회비장부_전체백업_' + getTimestampFilename() + '.json';
+          const file = new File([JSON.stringify(payload, null, 2)], filename, { type: 'application/json' });
+
+          if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            try {
+              await navigator.share({ files: [file], title: '모임 회비장부 백업 파일' });
+              showToast('백업 파일 공유가 완료되었습니다.', 'success');
+              return;
+            } catch (err) {
+              if (err.name === 'AbortError') return;
+            }
+          }
+          downloadJsonFile(payload, filename);
+          showToast('현재 브라우저에서는 직접 공유가 지원되지 않아 파일로 저장했습니다.');
+        });
+
+        safeOn('btn-import-all', 'click', function () {
+          document.getElementById('input-import-all').click();
+        });
+        safeOn('btn-empty-import-backup', 'click', function () {
+          document.getElementById('input-import-all').click();
+        });
+        safeOn('input-import-all', 'change', function (e) {
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = async function () {
+            try {
+              const parsed = JSON.parse(reader.result);
+              const nextGroups = parsed.state && Array.isArray(parsed.state.groups)
+                ? parsed.state.groups
+                : (Array.isArray(parsed.groups) ? parsed.groups : null);
+              if (!nextGroups) throw new Error('invalid');
+
+              const ok = await showDialog({
+                title: '백업 파일 복원',
+                message: '총 ' + nextGroups.length + '개 모임 데이터를 불러와 복원하시겠습니까?\n(현재 상태는 직전 스냅샷으로 자동 보관됩니다.)',
+                confirmText: '복원하기'
+              });
+              if (!ok) {
+                e.target.value = '';
+                return;
+              }
+              saveSnapshot('백업 파일 복원 직전');
+              state.groups = nextGroups.map(normalizeGroup);
+              state.activeGroupId = (parsed.state && parsed.state.activeGroupId) || (state.groups[0] ? state.groups[0].id : null);
+              saveState();
+              closeAllOverlays();
+              renderAll();
+              showToast('백업 파일 복원이 완료되었습니다.', 'success');
+            } catch (err) {
+              showToast('백업 파일 형식이 올바르지 않습니다.', 'error');
+            }
+            e.target.value = '';
+          };
+          reader.readAsText(file);
+        });
+
+        safeOn('btn-restore-prev-snapshot', 'click', async function () {
+          const snap = getSnapshot();
+          if (!snap || !snap.state) {
+            showToast('되돌릴 직전 보관 기록이 없습니다.');
+            return;
+          }
+          const ok = await showDialog({
+            title: '직전 상태로 되돌리기',
+            message: formatFullDate(snap.savedAt) + ' 시점(' + (snap.reason || '백업/복원 직전') + ') 상태로 되돌리시겠습니까?',
+            confirmText: '되돌리기'
+          });
+          if (!ok) return;
+          const currentBackup = JSON.parse(JSON.stringify(state));
+          state = {
+            groups: (snap.state.groups || []).map(normalizeGroup),
+            activeGroupId: snap.state.activeGroupId || null
+          };
+          saveState();
+          safeSetStorage(SNAPSHOT_KEY, JSON.stringify({
+            savedAt: new Date().toISOString(),
+            reason: '되돌리기 직전',
+            state: currentBackup
+          }));
+          updateSnapshotButtonUI();
+          closeAllOverlays();
+          renderAll();
+          showToast('직전 상태로 복구되었습니다.', 'success');
+        });
+
+        safeOn('btn-reset-all-data', 'click', async function () {
+          const ok = await showDialog({
+            title: '전체 모임 완전 삭제',
+            message: '정말 모든 모임과 거래 내역을 삭제하고 빈 상태로 초기화하시겠습니까?',
+            confirmText: '완전 삭제',
+            danger: true
+          });
+          if (!ok) return;
+          saveSnapshot('전체 초기화 직전');
+          state = { groups: [], activeGroupId: null };
+          saveState();
+          closeAllOverlays();
+          renderAll();
+          showToast('모든 데이터가 초기화되었습니다.');
+        });
+
+        safeOn('btn-close-share-modal', 'click', function () {
+          closeModalById('share-modal-overlay');
+        });
+        safeOn('share-event-select', 'change', updateSharePreview);
+        safeOn('btn-share-image', 'click', exportReportAsImage);
+        safeOn('btn-share-pdf', 'click', exportReportAsPdf);
+        safeOn('btn-copy-summary-text', 'click', async function () {
+          const group = getActiveGroup();
+          if (!group) return;
+          const ev = document.getElementById('share-event-select').value;
+          const text = buildTextSummary(group, ev);
+          const copied = await copyTextSafely(text);
+          showToast(copied ? '정산 내역 텍스트가 복사되었습니다.' : '텍스트 복사에 실패했습니다.', copied ? 'success' : 'error');
+        });
+        safeOn('btn-copy-readonly-link', 'click', async function () {
+          const group = getActiveGroup();
+          if (!group) return;
+          if (!window.LZString) {
+            showToast('공유 모듈을 불러오는 중입니다. 잠시 후 다시 시도해 주세요.', 'error');
+            return;
+          }
+          const compressed = window.LZString.compressToEncodedURIComponent(JSON.stringify(group));
+          const url = window.location.origin + window.location.pathname + '#share=' + compressed;
+          const copied = await copyTextSafely(url);
+          showToast(copied ? '읽기 전용 링크가 복사되었습니다.' : '링크 복사에 실패했습니다.', copied ? 'success' : 'error');
+        });
+      }
+
+      function initModalKeyboardSupport() {
+        const overlay = document.getElementById('tx-modal-overlay');
+        const card = document.getElementById('tx-modal-card');
+        const form = document.getElementById('tx-form');
+        if (!overlay || !card || !form) return;
+
+        function syncViewportHeight() {
+          if (!window.visualViewport || overlay.classList.contains('hidden')) return;
+          const vv = window.visualViewport;
+          if (!vv.height || vv.height < 180) return;
+          overlay.style.height = vv.height + 'px';
+          overlay.style.top = '0px';
+          overlay.style.bottom = 'auto';
+          card.style.maxHeight = Math.floor(vv.height * 0.94) + 'px';
+        }
+
+        if (window.visualViewport) {
+          window.visualViewport.addEventListener('resize', syncViewportHeight);
+        }
+
+        form.addEventListener('focusin', function (e) {
+          const target = e.target;
+          if (target && ['INPUT', 'SELECT', 'TEXTAREA'].includes(target.tagName)) {
+            setTimeout(function () {
+              syncViewportHeight();
+              try { target.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (err) {}
+            }, 200);
+          }
+        });
+      }
+
+      function initApp() {
+        try {
+          loadState();
+          if (!uiState.isReadonlyMode && state.groups.length > 0) {
+            state.activeGroupId = state.groups[0].id;
+            saveState();
+          }
+          bindEvents();
+          initEdgeSwipeNavigation();
+          initModalKeyboardSupport();
+          updateSnapshotButtonUI();
+          renderAll();
+          if (!uiState.isReadonlyMode && state.groups.length > 0) {
+            openModalById('drawer-overlay');
+          }
+        } catch (err) {
+          showToast('초기화 오류: ' + (err && err.message ? err.message : String(err)), 'error');
+        }
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initApp);
+      } else {
+        initApp();
+      }
+    })();
+  </script>
+</body>
+</html>
