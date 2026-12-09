@@ -1065,7 +1065,8 @@
         newGroupMembers: [],
         smartPendingItems: [],
         isReadonlyMode: false,
-        readonlyGroup: null
+        readonlyGroup: null,
+        returnToDrawer: false
       };
 
       function generateId(prefix) {
@@ -1643,6 +1644,21 @@
         if (el) {
           el.classList.add('hidden');
           if (id === 'tx-modal-overlay') resetTxModalViewportStyle();
+
+          // 서랍에서 열었던 4개 화면을 닫으면 다시 첫 화면(서랍)으로 복귀
+          const drawerSubModals = [
+            'member-modal-overlay',
+            'event-modal-overlay',
+            'notes-modal-overlay',
+            'share-modal-overlay'
+          ];
+          if (uiState.returnToDrawer && drawerSubModals.includes(id)) {
+            uiState.returnToDrawer = false;
+            renderDrawer();
+            const drawer = document.getElementById('drawer-overlay');
+            if (drawer) drawer.classList.remove('hidden');
+          }
+
           updateBodyScrollLock();
         }
       }
@@ -2241,7 +2257,13 @@
 
           if (!document.getElementById('custom-dialog-overlay').classList.contains('hidden')) return;
           if (hasOpenOverlay()) {
+            const shouldReturn = uiState.returnToDrawer;
+            uiState.returnToDrawer = false;
             closeAllOverlays();
+            if (shouldReturn) {
+              renderDrawer();
+              openModalById('drawer-overlay');
+            }
             return;
           }
           const searchBar = document.getElementById('header-search-bar');
@@ -2397,10 +2419,12 @@
 
         safeOn('btn-open-share-header', 'click', function () {
           closeAllOverlays();
+          uiState.returnToDrawer = false;
           openShareModal();
         });
         safeOn('btn-open-share-drawer', 'click', function () {
           closeAllOverlays();
+          uiState.returnToDrawer = true;
           openShareModal();
         });
         safeOn('btn-open-settings', 'click', function () {
@@ -2633,6 +2657,7 @@
 
         safeOn('btn-open-member-modal', 'click', function () {
           closeAllOverlays();
+          uiState.returnToDrawer = true;
           uiState.selectedMemberIdx = null;
           document.getElementById('member-name-input').value = '';
           renderMemberModalList();
@@ -2721,6 +2746,7 @@
 
         safeOn('btn-open-event-modal', 'click', function () {
           closeAllOverlays();
+          uiState.returnToDrawer = true;
           renderEventModalList();
           openModalById('event-modal-overlay');
         });
@@ -2772,6 +2798,7 @@
           const group = getActiveGroup();
           if (!group) return;
           closeAllOverlays();
+          uiState.returnToDrawer = true;
           document.getElementById('notes-rules-input').value = group.rules || '';
           document.getElementById('notes-memo-input').value = group.memo || '';
           document.getElementById('notes-updated-at').textContent = group.notesUpdatedAt
