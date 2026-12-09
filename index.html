@@ -33,7 +33,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Noto+Sans+KR:wght@400;500&display=swap" rel="stylesheet" />
   <!-- 외부 공유/출력 라이브러리 (defer로 앱 즉시 실행 보장) -->
+  <!-- ▼ [비활성화] 읽기 전용 링크용 압축 라이브러리
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/lz-string/1.5.0/lz-string.min.js"></script>
+  ▲ [비활성화 끝] -->
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 
@@ -526,7 +528,7 @@
                   </div>
                   <div class="min-w-0">
                     <div class="text-sm font-normal text-slate-800">정산서 카톡 보내기 · 공유</div>
-                    <div class="text-[11px] text-slate-500 truncate">이미지·PDF 정산서 전송 및 읽기 링크</div>
+                    <div class="text-[11px] text-slate-500 truncate">이미지·PDF 정산서 전송</div>
                   </div>
                 </div>
                 <i class="fa-solid fa-chevron-right text-xs text-slate-400 shrink-0"></i>
@@ -965,6 +967,7 @@
             </div>
           </div>
 
+          <!-- ▼ [비활성화] 읽기 전용 실시간 정산 링크 복사 영역
           <div class="p-3.5 bg-indigo-50 border border-indigo-200 rounded-2xl space-y-2">
             <div class="text-xs font-normal text-indigo-700 flex items-center gap-1.5">
               <i class="fa-solid fa-link"></i>
@@ -978,6 +981,7 @@
               <span>읽기 전용 링크 복사하기</span>
             </button>
           </div>
+          ▲ [비활성화 끝] -->
         </div>
       </div>
     </div>
@@ -1299,6 +1303,7 @@
       }
 
       function loadState() {
+        /* ▼ [비활성화] 읽기 전용 공유 링크(#share=) 해시 읽기
         if (window.location.hash && window.location.hash.startsWith('#share=')) {
           try {
             const compressed = window.location.hash.slice(7);
@@ -1313,6 +1318,7 @@
             }
           } catch (e) {}
         }
+        ▲ [비활성화 끝] */
 
         try {
           const raw = safeGetStorage(STORAGE_KEY);
@@ -1913,13 +1919,6 @@
 
           const isIncome = /(입금)/.test(line) && !/(출금|결제|지출|승인|이체출금|체크|카드)/.test(line);
           const type = isIncome ? 'income' : 'expense';
-
-
-
-
-
-
-
 
           const cleaned = line
             .replace(/\[[^\]]+\]/g, ' ')
@@ -3051,6 +3050,8 @@
           const copied = await copyTextSafely(text);
           showToast(copied ? '정산 내역 텍스트가 복사되었습니다.' : '텍스트 복사에 실패했습니다.', copied ? 'success' : 'error');
         });
+
+        /* ▼ [비활성화] 읽기 전용 링크 복사 버튼 클릭 이벤트
         safeOn('btn-copy-readonly-link', 'click', async function () {
           const group = getActiveGroup();
           if (!group) return;
@@ -3063,6 +3064,7 @@
           const copied = await copyTextSafely(url);
           showToast(copied ? '읽기 전용 링크가 복사되었습니다.' : '링크 복사에 실패했습니다.', copied ? 'success' : 'error');
         });
+        ▲ [비활성화 끝] */
       }
 
       function initModalKeyboardSupport() {
