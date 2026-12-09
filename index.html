@@ -873,10 +873,6 @@
                 <i class="fa-solid fa-download"></i>
                 <span>전체 데이터 백업 파일 저장 (JSON)</span>
               </button>
-              <button type="button" id="btn-share-backup-drive" class="w-full py-2.5 px-3 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/80 font-normal text-xs rounded-xl transition flex items-center justify-center gap-2">
-                <i class="fa-brands fa-google-drive"></i>
-                <span>구글 드라이브 · 카톡으로 백업 보내기</span>
-              </button>
               <button type="button" id="btn-import-all" class="w-full py-2.5 px-3 bg-slate-700 hover:bg-slate-800 text-white font-normal text-xs rounded-xl transition flex items-center justify-center gap-2">
                 <i class="fa-solid fa-upload"></i>
                 <span>백업 파일 열기 · 복원하기 (드라이브/내파일)</span>
@@ -2924,29 +2920,6 @@
             state: state
           }, '회비장부_전체백업_' + getTimestampFilename() + '.json');
           showToast('전체 데이터 백업 파일이 저장되었습니다.', 'success');
-        });
-
-        safeOn('btn-share-backup-drive', 'click', async function () {
-          const payload = {
-            app: 'club_ledger',
-            type: 'full_backup',
-            exportedAt: new Date().toISOString(),
-            state: state
-          };
-          const filename = '회비장부_전체백업_' + getTimestampFilename() + '.json';
-          const file = new File([JSON.stringify(payload, null, 2)], filename, { type: 'application/json' });
-
-          if (navigator.canShare && navigator.canShare({ files: [file] })) {
-            try {
-              await navigator.share({ files: [file], title: '모임 회비장부 백업 파일' });
-              showToast('백업 파일 공유가 완료되었습니다.', 'success');
-              return;
-            } catch (err) {
-              if (err.name === 'AbortError') return;
-            }
-          }
-          downloadJsonFile(payload, filename);
-          showToast('현재 브라우저에서는 직접 공유가 지원되지 않아 파일로 저장했습니다.');
         });
 
         safeOn('btn-import-all', 'click', function () {
